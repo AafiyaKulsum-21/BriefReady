@@ -1,2 +1,1 @@
-# BriefReady
-BriefReady is an AI-powered tool that is changing unstructured client messages into the organised project briefs, unclear and missing needs, creates clarification questions, assesses project readiness, detects deadlines and helps freelancers communicate with clients. It also is supporting PDF and Markdown exports,  manage and share.
+BriefReady turns the unstructured client message into any organised project brief, such as it is separating what the client corroborated from what is unclear or missing, drafts the clarification questions, scores how ready the project is to quote, and flags deadlines, with PDF, Markdown and copy-ready exports, on the whole.

@@ -30,11 +30,11 @@ const EXAMPLES = [
     text: 'I need a logo for my new coffee shop. I want something unique and premium. Please make it fast.',
   },
   {
-    label: 'Bakery website, half specified (medium readiness)',
+    label: 'Bakery website, half specified',
     text: 'We need a 4 page website for our bakery in Leeds — Home page, About page, Products page and Contact page. Budget is £2,000. Our brand colours are cream and dark green and we will send our logo and photos. Please add a contact form and Instagram links.',
   },
   {
-    label: 'Accountancy website, fully specified (high readiness)',
+    label: 'Accountancy website, fully specified',
     text: 'Hi, we need a new website for Hollis & Co, a six-person accountancy practice in Leeds. The goal is to attract more enquiries from owner-managers of growing firms. Our audience is the owner-managers of local companies who need year-end accounts and tax help.\n\nScope: 5 pages, covering the Home page, Services page, About page, Team page and Contact page. The contact page needs a contact form that emails info@hollis.co.uk. Also add Google Analytics, plus page titles and meta descriptions.\n\nBudget: £4,500, which includes design, build, hosting and the domain, and excludes VAT. Payment is a 50% deposit on signing and 50% on launch.\n\nThe deadline is 20 March 2027. We will supply the final copy as a Google Doc, the logo as a PNG and 12 photos as JPEGs. Brand colours are navy #12233F and gold #C9A227. Hosting is on Cloudflare Pages and we will handle the domain ourselves at Namecheap.\n\nTwo rounds of revisions are included and Priya Shah will give final approval at each stage. We will handle updates ourselves after launch, so no maintenance plan is needed. Out of scope: blog, online payments, booking and any second language.',
   },
 ]

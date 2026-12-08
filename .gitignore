@@ -11,3 +11,6 @@ dist
 *.log
 /freebuff-sites-build/
 .freebuff/
+
+.vercel
+.env*

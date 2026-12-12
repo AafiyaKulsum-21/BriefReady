@@ -8,14 +8,17 @@ import { Header } from './components/Header'
 import { HeaderActionsProvider } from './components/HeaderSlot'
 import { ToastProvider } from './components/Toast'
 import { StoreProvider } from './lib/session'
-import { BriefAnswerPage } from './pages/BriefAnswer'
-import { BriefEditPage } from './pages/BriefEdit'
-import { BriefViewPage } from './pages/BriefView'
 import { Home } from './pages/Home'
 
 // The results screen carries the editor, the checklist and the PDF writer, so it
 // loads on demand instead of on the landing page.
 const BriefPage = lazy(() => import('./pages/Brief').then((module) => ({ default: module.BriefPage })))
+
+// The client pages are only opened from a share link, so the landing page does
+// not need their code on the first load.
+const BriefAnswerPage = lazy(() => import('./pages/BriefAnswer').then((module) => ({ default: module.BriefAnswerPage })))
+const BriefEditPage = lazy(() => import('./pages/BriefEdit').then((module) => ({ default: module.BriefEditPage })))
+const BriefViewPage = lazy(() => import('./pages/BriefView').then((module) => ({ default: module.BriefViewPage })))
 
 const TITLES: Record<string, string> = {
   '/': 'BriefReady | Turn a client message into a working brief',
@@ -63,28 +66,30 @@ function Pages() {
   const location = useLocation()
   return (
     <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
-      <Routes location={location}>
-        <Route index element={<Home />} />
-        <Route
-          path="brief"
-          element={
-            <Suspense
-              fallback={
-                <Container className="py-20 text-center">
-                  <p className="text-[0.625rem] font-semibold tracking-[0.18em] text-clay uppercase">Loading</p>
-                  <p className="mt-2 font-display text-xl text-ink">Opening the brief editor…</p>
-                </Container>
-              }
-            >
-              <BriefPage />
-            </Suspense>
-          }
-        />
-        <Route path="brief/answer" element={<BriefAnswerPage />} />
-        <Route path="brief/edit" element={<BriefEditPage />} />
-        <Route path="brief/view" element={<BriefViewPage />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <Suspense fallback={null}>
+        <Routes location={location}>
+          <Route index element={<Home />} />
+          <Route
+            path="brief"
+            element={
+              <Suspense
+                fallback={
+                  <Container className="py-20 text-center">
+                    <p className="text-[0.625rem] font-semibold tracking-[0.18em] text-clay uppercase">Loading</p>
+                    <p className="mt-2 font-display text-xl text-ink">Opening the brief editor…</p>
+                  </Container>
+                }
+              >
+                <BriefPage />
+              </Suspense>
+            }
+          />
+          <Route path="brief/answer" element={<BriefAnswerPage />} />
+          <Route path="brief/edit" element={<BriefEditPage />} />
+          <Route path="brief/view" element={<BriefViewPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
     </main>
   )
 }

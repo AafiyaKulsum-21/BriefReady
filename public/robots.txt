@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://briefready.vercel.app/sitemap.xml
+Sitemap: https://briefready-tan-one.vercel.app/sitemap.xml

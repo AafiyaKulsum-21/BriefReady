@@ -1,4 +1,3 @@
-import { MotionConfig } from 'motion/react'
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router'
 
@@ -114,18 +113,16 @@ function Shell({ children }: { children: ReactNode }) {
 export function App() {
   return (
     <BrowserRouter>
-      <MotionConfig reducedMotion="user">
-        <StoreProvider>
-          <ToastProvider>
-            <ScrollManager />
-            <HeaderActionsProvider>
-              <Shell>
-                <Pages />
-              </Shell>
-            </HeaderActionsProvider>
-          </ToastProvider>
-        </StoreProvider>
-      </MotionConfig>
+      <StoreProvider>
+        <ToastProvider>
+          <ScrollManager />
+          <HeaderActionsProvider>
+            <Shell>
+              <Pages />
+            </Shell>
+          </HeaderActionsProvider>
+        </ToastProvider>
+      </StoreProvider>
     </BrowserRouter>
   )
 }

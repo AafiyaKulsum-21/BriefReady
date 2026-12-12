@@ -1,4 +1,3 @@
-import { motion } from 'motion/react'
 import { ArrowLeft, ChevronDown, Download, FileCode, FileDown, FileText, ListChecks, Printer, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -583,7 +582,10 @@ function LoadingState({ phase }: { phase: number }) {
           <p className="text-[0.625rem] font-semibold tracking-[0.18em] text-clay uppercase">Building the brief</p>
           <h1 className="mt-2 font-display text-3xl font-medium tracking-[-0.03em] text-ink">Reading only what the client wrote.</h1>
           <div className="mt-6 h-1 overflow-hidden bg-line">
-            <motion.div className="h-full bg-indigo" animate={{ width: `${Math.max(6, progress)}%` }} transition={{ duration: 0.24 }} />
+            <div
+              className="h-full bg-indigo transition-[width] duration-200 ease-out motion-reduce:transition-none"
+              style={{ width: `${Math.max(6, progress)}%` }}
+            />
           </div>
           <ol className="mt-6 border-t border-line">
             {STEPS.map((step, index) => {

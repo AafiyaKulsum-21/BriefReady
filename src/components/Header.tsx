@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router'
 
 import { Container, Logo } from './Bits'
+import { useHeaderActions } from './HeaderSlot'
 import { ReminderBell } from './ReminderBell'
 
 const NAV = [
@@ -12,6 +13,7 @@ const NAV = [
 export function Header() {
   const { pathname } = useLocation()
   const onBrief = pathname === '/brief'
+  const briefActions = useHeaderActions()
 
   return (
     <header className="sticky top-0 z-50 border-t-[3px] border-b border-t-clay border-b-line bg-paper print:hidden">
@@ -21,7 +23,9 @@ export function Header() {
         </Link>
 
         {onBrief ? (
-          <nav aria-label="Brief actions" className="flex items-center gap-2 sm:gap-4">
+          <nav aria-label="Brief actions" className="flex items-center gap-2 sm:gap-3">
+            {briefActions}
+            {briefActions && <span aria-hidden className="hidden h-5 w-px bg-line sm:block" />}
             <ReminderBell />
             <Link to="/" className="hidden text-[13px] font-medium text-muted underline decoration-line underline-offset-4 transition-colors hover:text-ink hover:decoration-clay sm:inline">
               Start a new request

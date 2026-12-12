@@ -1,0 +1,20 @@
+{
+  "name": "BriefReady — turn a client message into a working brief",
+  "short_name": "BriefReady",
+  "description": "Separate what the client confirmed from what is unclear or missing, and keep the client’s exact sentence on every point.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f2e9",
+  "theme_color": "#f7f2e9",
+  "lang": "en",
+  "categories": ["productivity", "business"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    }
+  ]
+}

@@ -30,7 +30,7 @@ const EXAMPLES = [
     text: 'I need a logo for my new coffee shop. I want something unique and premium. Please make it fast.',
   },
   {
-    label: 'Bakery website',
+    label: 'Bakery website, full brief',
     text: 'We need a 4 page website for our bakery in Leeds — Home page, About page, Products page and Contact page. Budget is £2,000. Our brand colours are cream and dark green and we will send our logo and photos. Please add a contact form and Instagram links.',
   },
   {
@@ -242,7 +242,7 @@ export function Home() {
               A message arrives with a deadline, half a logo, and a phrase like “make it clean.” BriefReady separates the
               decisions the client has made from the ones still floating. You get a brief you can edit, price, and send back.
             </p>
-            <div className="mt-5 hidden flex-wrap items-center gap-x-5 gap-y-3 sm:flex">
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
               <a
                 href="#request"
                 className="inline-flex h-10 items-center gap-2 rounded-md bg-ink px-5 text-sm font-semibold text-paper transition-colors hover:bg-indigo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay"

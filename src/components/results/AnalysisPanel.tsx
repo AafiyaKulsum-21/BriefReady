@@ -1,7 +1,7 @@
 import { Pencil, Quote, X } from 'lucide-react'
 import { useState } from 'react'
 
-import { StatusBadge } from '../Bits'
+import { Pill, StatusBadge } from '../Bits'
 import { cx } from '../../lib/cx'
 import type { ExtractedItem, Status } from '../../lib/types'
 import type { Citation } from './OriginalPanel'
@@ -164,6 +164,7 @@ function AnalysisCard({
             {item.category}
             {item.priority === 'high' && item.status !== 'confirmed' ? ' · important' : ''}
           </p>
+          {item.origin === 'custom' && <Pill tone="tbc" className="mt-1.5">My check</Pill>}
         </div>
         <StatusBadge status={item.status} />
       </div>
@@ -254,8 +255,7 @@ function AnalysisCard({
             </div>
           )}
 
-          {(item.status !== 'confirmed' || hasDecision) && (
-            <div className="mt-3 rounded-lg border border-blush bg-pale-pink p-3">
+          <div className="mt-3 rounded-lg border border-blush bg-pale-pink p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[0.625rem] font-semibold tracking-[0.12em] text-clay uppercase">Client decision</p>
               <span
@@ -264,7 +264,7 @@ function AnalysisCard({
                   hasDecision ? 'text-ok' : 'text-muted',
                 )}
               >
-                {hasDecision ? 'Decision recorded' : 'Awaiting client decision'}
+                {hasDecision ? 'Decision recorded' : item.status === 'confirmed' ? 'No note yet' : 'Awaiting client decision'}
               </span>
             </div>
 
@@ -303,7 +303,11 @@ function AnalysisCard({
                     <p className="mt-1 text-sm leading-relaxed text-ink">“{item.clientDecision}”</p>
                   </div>
                 ) : (
-                  <p className="mt-2 text-xs leading-relaxed text-muted">No response recorded yet.</p>
+                  <p className="mt-2 text-xs leading-relaxed text-muted">
+                    {item.status === 'confirmed'
+                      ? 'This point is already confirmed. Write the client’s words here if you have them.'
+                      : 'No response recorded yet.'}
+                  </p>
                 )}
                 <button
                   type="button"
@@ -314,8 +318,7 @@ function AnalysisCard({
                 </button>
               </>
             )}
-            </div>
-          )}
+          </div>
 
         </>
       )}

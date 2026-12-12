@@ -1,48 +1,63 @@
 import { motion } from 'motion/react'
-import { ArrowLeft, ChevronDown, Download, FileCode, FileDown, FileText, Printer, RotateCcw } from 'lucide-react'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { ArrowLeft, ChevronDown, Download, FileCode, FileDown, FileText, ListChecks, Printer, RotateCcw } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { Container, CopyButton, Meter } from '../components/Bits'
+import { HeaderSlot } from '../components/HeaderSlot'
+import { ShareAnswerPanel } from '../components/answer/ShareAnswerPanel'
 import { AnalysisPanel } from '../components/results/AnalysisPanel'
 import { BriefEditor } from '../components/results/BriefEditor'
 import { ChecklistPanel } from '../components/results/ChecklistPanel'
+import { ClientMenu } from '../components/share/ClientMenu'
 import { DeadlineBanner } from '../components/results/DeadlineBanner'
 import { OriginalPanel, type Citation } from '../components/results/OriginalPanel'
 import { QuestionsPanel } from '../components/results/QuestionsPanel'
+import { CustomCheckNotices } from '../components/templates/CustomCheckNotices'
+import { TemplateManager } from '../components/templates/TemplateManager'
 import { useToast } from '../components/Toast'
 import { analyzeRequest } from '../lib/analyze'
 import { downloadPdf, downloadText } from '../lib/clipboard'
+import { checkSignature, validateTemplates } from '../lib/customTemplates'
 import { cx } from '../lib/cx'
 import { findDeadline } from '../lib/deadline'
 import { recount } from '../lib/draft'
+import { EDIT_LIMITS } from '../lib/editTypes'
 import { briefToMarkdown, formatTimestamp, safeFilename } from '../lib/format'
 import { useStore } from '../lib/session'
-import type { Brief as BriefModel, Draft, ExtractedItem } from '../lib/types'
+import type { Brief as BriefModel, CustomDecisionTemplate, Draft, ExtractedItem } from '../lib/types'
 
 const ANALYZE_TIMEOUT_MS = 20_000
 
-type AnalysisOutcome = { draft: Draft }
+type IgnoredCheck = { id: string; reason: string }
+
+type AnalysisOutcome = { draft: Draft; ignored: IgnoredCheck[] }
 
 /**
  * Ask the Worker first, so the assumption guard runs server-side. Any network
  * error, timeout, non-2xx response or malformed payload falls back to the
  * bundled deterministic engine, which is always available offline.
+ *
+ * The freelancer's own checks travel as one optional field in the request the
+ * page already makes. With none, the body is exactly what it was before.
  */
-async function analyzeWithFallback(request: string): Promise<AnalysisOutcome> {
+async function analyzeWithFallback(
+  request: string,
+  customRules: readonly CustomDecisionTemplate[],
+): Promise<AnalysisOutcome> {
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), ANALYZE_TIMEOUT_MS)
   try {
     const response = await fetch('/api/analyze', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ request }),
+      body: JSON.stringify({ request, ...(customRules.length > 0 ? { customRules } : {}) }),
       signal: controller.signal,
     })
     if (response.ok) {
-      const payload = (await response.json()) as { draft?: Draft }
+      const payload = (await response.json()) as { draft?: Draft; customIgnored?: IgnoredCheck[] }
       if (payload?.draft?.analysis && payload.draft.brief) {
-        return { draft: payload.draft }
+        return { draft: payload.draft, ignored: payload.customIgnored ?? [] }
       }
     }
   } catch {
@@ -50,7 +65,7 @@ async function analyzeWithFallback(request: string): Promise<AnalysisOutcome> {
   } finally {
     window.clearTimeout(timer)
   }
-  return { draft: analyzeRequest(request) }
+  return { draft: analyzeRequest(request, validateTemplates(customRules).valid), ignored: [] }
 }
 
 const STEPS = [
@@ -79,9 +94,13 @@ function initialTab(id: string | undefined): Tab {
 }
 
 export function BriefPage() {
-  const { session, savedAt, setDraft, updateDraft } = useStore()
+  const { session, savedAt, setDraft, updateDraft, templates } = useStore()
   const navigate = useNavigate()
   const toast = useToast()
+  const [checksOpen, setChecksOpen] = useState(false)
+  const [ignoredChecks, setIgnoredChecks] = useState<IgnoredCheck[]>([])
+  const templatesRef = useRef<readonly CustomDecisionTemplate[]>(templates)
+  templatesRef.current = templates
   const [phase, setPhase] = useState(session?.draft ? 7 : 0)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -104,6 +123,13 @@ export function BriefPage() {
   const request = session?.request ?? ''
   const draft = session?.draft ?? null
   const deadline = findDeadline(request)
+  const currentChecks = useMemo(
+    () => (draft ? checkSignature(draft.analysis.projectType, templates) : ''),
+    [draft, templates],
+  )
+  // The draft records which checks it ran with, so a new or edited check shows
+  // a re-run prompt without guessing and without a stale in-memory value.
+  const rerunRequired = Boolean(draft) && currentChecks !== '' && currentChecks !== (draft?.customSignature ?? '')
 
   useEffect(() => {
     if (!session?.id) return
@@ -136,10 +162,12 @@ export function BriefPage() {
       setPhase(step)
     }, 240)
 
+    const usedTemplates = templatesRef.current
+
     const run = async () => {
       let outcome: AnalysisOutcome | null = null
       try {
-        outcome = await analyzeWithFallback(session.request)
+        outcome = await analyzeWithFallback(session.request, usedTemplates)
       } catch {
         outcome = null
       }
@@ -154,6 +182,7 @@ export function BriefPage() {
       }
       setPhase(7)
       setDraft(outcome.draft)
+      setIgnoredChecks(outcome.ignored)
     }
 
     void run()
@@ -199,6 +228,16 @@ export function BriefPage() {
 
   const edit = (fn: (draft: Draft) => Draft) => updateDraft((current) => recount(fn(current)))
 
+  /** Rebuilds the audit with the checks as they are now, after a change. */
+  const rerunAudit = () => {
+    const used = templates
+    const result = analyzeRequest(request, validateTemplates(used).valid)
+    setDraft(result)
+    setIgnoredChecks([])
+    setChecksOpen(false)
+    toast('Audit re-run with your checks')
+  }
+
   const updateItem = (id: string, patch: Partial<ExtractedItem>) => {
     const previous = draft.analysis.items.find((item) => item.id === id)
     if (patch.status === 'confirmed' && previous && previous.status !== 'confirmed') {
@@ -242,6 +281,79 @@ export function BriefPage() {
     downloadText(`${safeFilename(draft.brief.title)}.md`, markdown)
   }
 
+  // These three live in the top header, next to the reminder bell.
+  const headerActions = (
+    <>
+      <button
+        type="button"
+        onClick={() => setChecksOpen(true)}
+        aria-label="My checks"
+        title="My checks"
+        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-mist"
+      >
+        <ListChecks className="size-3.5" aria-hidden />
+        <span className="hidden sm:inline">My checks</span>
+      </button>
+      <div className="relative" ref={downloadRef}>
+        <button
+          type="button"
+          onClick={() => setDownloadOpen((value) => !value)}
+          aria-label="Download"
+          title="Download"
+          aria-haspopup="menu"
+          aria-expanded={downloadOpen}
+          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-mist"
+        >
+          <Download className="size-3.5" aria-hidden />
+          <span className="hidden sm:inline">Download</span>
+          <ChevronDown className="size-3.5" aria-hidden />
+        </button>
+        {downloadOpen && (
+          <div
+            role="menu"
+            className="absolute right-0 z-50 mt-1 w-44 overflow-hidden rounded-md border border-line bg-white py-1 shadow-md"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                downloadPdf(`${safeFilename(draft.brief.title)}.pdf`, markdown)
+                setDownloadOpen(false)
+              }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-ink transition-colors hover:bg-mist"
+            >
+              <FileDown className="size-3.5" aria-hidden /> PDF
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                download()
+                setDownloadOpen(false)
+              }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-ink transition-colors hover:bg-mist"
+            >
+              <FileCode className="size-3.5" aria-hidden /> Markdown
+            </button>
+          </div>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={() => {
+          setTab('brief')
+          window.setTimeout(() => window.print(), 250)
+        }}
+        aria-label="Print"
+        title="Print"
+        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-mist"
+      >
+        <Printer className="size-3.5" aria-hidden />
+        <span className="hidden sm:inline">Print</span>
+      </button>
+    </>
+  )
+
   const tabCount: Record<Tab, number> = {
     analysis: draft.analysis.items.length,
     brief: draft.brief.sections.length,
@@ -258,6 +370,7 @@ export function BriefPage() {
 
   return (
     <>
+      <HeaderSlot>{headerActions}</HeaderSlot>
       <Container className="pt-5 pb-1 sm:pt-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link to="/" className="inline-flex items-center gap-1 text-xs font-semibold text-muted transition-colors hover:text-ink">
@@ -269,9 +382,23 @@ export function BriefPage() {
           </span>
         </div>
 
-        <section className="mt-3 border-y border-line py-5 sm:py-6 print:border-0 print:p-0">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div className="min-w-0">
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-y border-line py-2 print:hidden lg:justify-end">
+          <ClientMenu
+            draft={draft}
+            request={request}
+            onRecord={(record) =>
+              edit((current) => ({
+                ...current,
+                editLinks: [...(current.editLinks ?? []), record].slice(-EDIT_LIMITS.linksKept),
+              }))
+            }
+          />
+          <span aria-hidden className="mx-1 hidden h-5 w-px bg-line sm:block" />
+          <CopyButton text={markdown} label="Copy brief" tone="solid" />
+        </div>
+
+        <section className="py-5 sm:py-6 print:border-0 print:p-0">
+          <div className="min-w-0">
               <p className="text-[0.625rem] font-semibold tracking-[0.18em] text-clay uppercase">Draft brief</p>
               <h1 className="mt-1 font-display text-3xl font-medium tracking-[-0.035em] text-ink sm:text-4xl">
                 {draft.analysis.projectLabel} brief
@@ -288,61 +415,6 @@ export function BriefPage() {
                   Rules engine
                 </span>
               </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 print:hidden">
-              <CopyButton text={markdown} label="Copy brief" tone="solid" />
-              <div className="relative" ref={downloadRef}>
-                <button
-                  type="button"
-                  onClick={() => setDownloadOpen((value) => !value)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-3 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-mist"
-                  aria-haspopup="menu"
-                  aria-expanded={downloadOpen}
-                >
-                  <Download className="size-3.5" aria-hidden /> Download
-                  <ChevronDown className="size-3.5" aria-hidden />
-                </button>
-                {downloadOpen && (
-                  <div
-                    role="menu"
-                    className="absolute right-0 z-50 mt-1 w-44 overflow-hidden rounded-md border border-line bg-white py-1 shadow-md"
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        downloadPdf(`${safeFilename(draft.brief.title)}.pdf`, markdown)
-                        setDownloadOpen(false)
-                      }}
-                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-ink transition-colors hover:bg-mist"
-                    >
-                      <FileDown className="size-3.5" aria-hidden /> PDF
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        download()
-                        setDownloadOpen(false)
-                      }}
-                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-ink transition-colors hover:bg-mist"
-                    >
-                      <FileCode className="size-3.5" aria-hidden /> Markdown
-                    </button>
-                  </div>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setTab('brief')
-                  window.setTimeout(() => window.print(), 250)
-                }}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-3 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-mist"
-              >
-                <Printer className="size-3.5" aria-hidden /> Print
-              </button>
-            </div>
           </div>
 
           {deadline && (
@@ -362,6 +434,14 @@ export function BriefPage() {
           <OriginalPanel text={request} active={active} onClear={() => setActive(null)} analyzedAt={session.analyzedAt} />
 
           <div className="order-1 min-w-0 lg:order-2">
+            <CustomCheckNotices
+              projectType={draft.analysis.projectType}
+              templates={templates}
+              rerunRequired={rerunRequired}
+              ignored={ignoredChecks}
+              onOpenManager={() => setChecksOpen(true)}
+              onRerun={rerunAudit}
+            />
             <div
               role="tablist"
               aria-label="Brief views"
@@ -400,7 +480,14 @@ export function BriefPage() {
               {tab === 'analysis' && <AnalysisPanel items={draft.analysis.items} onCite={cite} onUpdate={updateItem} />}
               {tab === 'brief' && <BriefEditor brief={draft.brief} onChange={setBrief} />}
               {tab === 'checklist' && <ChecklistPanel items={draft.checklist} onChange={(checklist) => edit((current) => ({ ...current, checklist }))} />}
-              {tab === 'questions' && <QuestionsPanel questions={draft.questions} onChange={(questions) => edit((current) => ({ ...current, questions }))} />}
+              {tab === 'questions' && (
+                <>
+                  <div className="mb-4 flex flex-wrap justify-end gap-2 print:hidden">
+                    <ShareAnswerPanel draft={draft} />
+                  </div>
+                  <QuestionsPanel questions={draft.questions} onChange={(questions) => edit((current) => ({ ...current, questions }))} />
+                </>
+              )}
             </div>
 
             <div className="mt-8 border-t border-line pt-5 print:hidden">
@@ -422,6 +509,14 @@ export function BriefPage() {
           </div>
         </div>
       </Container>
+
+      <TemplateManager
+        open={checksOpen}
+        onClose={() => setChecksOpen(false)}
+        coreItems={draft.analysis.items
+          .filter((item) => item.origin !== 'custom')
+          .map((item) => ({ title: item.title, category: item.category }))}
+      />
     </>
   )
 }

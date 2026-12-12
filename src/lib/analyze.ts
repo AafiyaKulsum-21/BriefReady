@@ -1,8 +1,11 @@
 import { detectConflicts } from './conflicts'
+import { runCustomRules } from './customRules'
+import { checkSignature } from './customTemplates'
 import { findDateMentions } from './deadline'
 import { scoreReadiness } from './readiness'
 import type {
   Analysis,
+  CustomDecisionTemplate,
   Brief,
   BriefSection,
   Bullet,
@@ -169,7 +172,7 @@ type Rule = {
   skip?: () => boolean
 }
 
-export function analyzeRequest(raw: string): Draft {
+export function analyzeRequest(raw: string, customRules: readonly CustomDecisionTemplate[] = []): Draft {
   const text = raw.replace(/\r\n/g, '\n')
   const type = detectType(text)
   const label = LABELS[type]
@@ -1522,6 +1525,26 @@ export function analyzeRequest(raw: string): Draft {
   }
 
   /* ---------------------------------------------------------------- *
+   * 8b. The user's own checks, run after core extraction.
+   *
+   * With no templates this block does nothing, so the audit is unchanged.
+   * Missing custom items come first; Verified ones keep the core order and
+   * follow it. The pass is deterministic and never adds a quote of its own.
+   * ---------------------------------------------------------------- */
+  if (customRules.length > 0) {
+    const customItems = runCustomRules({
+      text,
+      projectType: type,
+      templates: customRules,
+      coreItems: items.map((item) => ({ title: item.title, category: item.category })),
+    })
+    const customMissing = customItems.filter((item) => item.status === 'missing')
+    const customVerified = customItems.filter((item) => item.status !== 'missing')
+    if (customMissing.length > 0) items.unshift(...customMissing)
+    if (customVerified.length > 0) items.push(...customVerified)
+  }
+
+  /* ---------------------------------------------------------------- *
    * 9. Questions, prioritized by impact
    * ---------------------------------------------------------------- */
   const qCategory = (category: string) => {
@@ -1615,7 +1638,11 @@ export function analyzeRequest(raw: string): Draft {
 
   const brief = buildBrief({ items, type, label, sector: sectorNoun, stats, questions, text })
 
-  return { analysis, brief, checklist, questions }
+  // The fingerprint lets the app tell the freelancer when their checks have
+  // changed since this audit ran. It is absent when no checks were supplied.
+  const draft: Draft = { analysis, brief, checklist, questions }
+  if (customRules.length > 0) draft.customSignature = checkSignature(type, customRules)
+  return draft
 }
 
 /* ------------------------------------------------------------------ *
@@ -1917,6 +1944,18 @@ function buildChecklist(input: {
     items.find((i) => i.category === 'Timeline' && i.status === 'confirmed' && /^Deadline:/.test(i.title)) ??
     items.find((i) => i.category === 'Timeline' && i.status === 'confirmed')
   const due = deadline ? deadline.title.replace(/^(?:Deadline|Meeting|Review):\s*/, '') : 'To be confirmed'
+
+  // A user's own check always earns a row, before the built-in rows, so a full
+  // checklist can never drop it. The loop is empty when there are no checks.
+  for (const custom of items.filter((i) => i.origin === 'custom')) {
+    addRow({
+      title: custom.title,
+      status: custom.status === 'confirmed' ? 'confirmed' : 'tbc',
+      owner: 'To be confirmed',
+      due: 'To be confirmed',
+      source: custom.quote ?? 'Not specified',
+    })
+  }
 
   for (const d of items.filter((i) => i.category === 'Deliverables' && i.status === 'confirmed')) {
     addRow({ title: d.title, status: 'confirmed', owner: 'Builder', due, source: d.quote ?? 'Not specified' })

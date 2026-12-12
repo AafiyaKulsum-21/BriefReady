@@ -261,24 +261,33 @@ export function QuestionsPanel({ questions, onChange }: { questions: ClientQuest
                         Related item: <span className="font-medium text-ink">{question.related}</span>
                       </p>
 
-                      {question.answered && (
-                        <div className="mt-3 rounded-lg border border-blush bg-pale-pink p-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-[0.625rem] font-semibold tracking-[0.12em] text-clay uppercase">Client decision</p>
-                            <span className="text-[0.625rem] font-semibold tracking-[0.08em] uppercase text-ok">Decision recorded</span>
-                          </div>
-                          <label className="mt-2 block">
-                            <span className="text-[0.625rem] font-semibold tracking-[0.08em] text-muted uppercase">Saved client response</span>
-                            <textarea
-                              value={question.answer}
-                              onChange={(event) => update(question.id, { answer: event.target.value })}
-                              rows={2}
-                              placeholder="Record the client’s answer here, then update the brief."
-                              className="mt-1 w-full resize-y rounded-sm border border-line bg-white px-2.5 py-2 text-sm text-ink outline-none focus:border-clay"
-                            />
-                          </label>
+                      <div className="mt-3 rounded-lg border border-blush bg-pale-pink p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-[0.625rem] font-semibold tracking-[0.12em] text-clay uppercase">Client decision</p>
+                          <span
+                            className={cx(
+                              'text-[0.625rem] font-semibold tracking-[0.08em] uppercase',
+                              question.answered ? 'text-ok' : 'text-muted',
+                            )}
+                          >
+                            {question.answered ? 'Decision recorded' : 'Awaiting client response'}
+                          </span>
                         </div>
-                      )}
+                        <label className="mt-2 block">
+                          <span className="sr-only">Client decision</span>
+                          <textarea
+                            value={question.answer}
+                            onChange={(event) => {
+                              const answer = event.target.value
+                              update(question.id, { answer, ...(answer.trim() ? { answered: true } : {}) })
+                            }}
+                            rows={2}
+                            placeholder="Write what the client told you, or leave it empty until they reply."
+                            aria-label={`Client decision for question ${index + 1}`}
+                            className="w-full resize-y rounded-sm border border-line bg-white px-2.5 py-2 text-sm text-ink outline-none focus:border-clay"
+                          />
+                        </label>
+                      </div>
 
                       <div className="mt-3 flex flex-wrap items-center gap-1">
                         <CopyButton text={question.question} label="Copy" tone="quiet" />

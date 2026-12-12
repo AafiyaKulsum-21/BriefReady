@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 
 import { analyzeRequest } from '../lib/analyze'
+import { validateTemplates } from '../lib/customTemplates'
 import { checkDraft } from '../lib/guard'
 
 // The Worker in front of the static app. /api/analyze runs the same
@@ -71,9 +72,22 @@ app.post('/api/analyze', async (c) => {
     return c.json({ error: 'This request is longer than 20,000 characters. Trim it and try again.' }, 413)
   }
 
+  // Custom checks are optional. A request without them, and an older client
+  // that never sends them, behave exactly as before. Invalid entries are
+  // dropped one by one and reported, never allowed to fail the analysis.
+  const rawRules =
+    payload && typeof payload === 'object' && !Array.isArray(payload)
+      ? (payload as { customRules?: unknown }).customRules
+      : undefined
+  const { valid, ignored } = rawRules === undefined ? { valid: [], ignored: [] } : validateTemplates(rawRules)
+
   try {
-    const draft = analyzeRequest(request)
-    return c.json({ draft, guard: checkDraft(draft, request) })
+    const draft = analyzeRequest(request, valid)
+    return c.json({
+      draft,
+      guard: checkDraft(draft, request),
+      ...(ignored.length > 0 ? { customIgnored: ignored } : {}),
+    })
   } catch {
     return c.json({ error: 'We couldn’t analyze this request. Please try again.' }, 500)
   }

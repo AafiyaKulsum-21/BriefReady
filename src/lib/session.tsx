@@ -1,10 +1,29 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import type { Draft, SavedBrief, Session } from './types'
+import {
+  emptyTemplateStore,
+  mergeTemplateImport,
+  readTemplateStore,
+  templateId,
+  type ImportMode,
+} from './customTemplates'
+import type { CustomDecisionTemplate, CustomTemplateStore, Draft, SavedBrief, Session } from './types'
 
 const KEY = 'briefready:v1'
 const HISTORY_KEY = 'briefready:history:v1'
+const TEMPLATES_KEY = 'briefready:templates:v1'
 const MAX_HISTORY = 30
+
+/** The editable fields of a check. The id and order are assigned by the store. */
+export type TemplateDraft = Omit<CustomDecisionTemplate, 'id' | 'createdOrder'> & { id?: string }
+
+function loadTemplates(): { store: CustomTemplateStore; notice: string } {
+  try {
+    return readTemplateStore(localStorage.getItem(TEMPLATES_KEY))
+  } catch {
+    return { store: emptyTemplateStore(), notice: '' }
+  }
+}
 
 type Store = {
   session: Session | null
@@ -15,6 +34,15 @@ type Store = {
   updateDraft: (fn: (draft: Draft) => Draft) => void
   openSaved: (id: string) => void
   reset: () => void
+  /** The freelancer's own checks. Global to this browser, not tied to a brief. */
+  templates: CustomDecisionTemplate[]
+  templatesNotice: string
+  saveTemplate: (draft: TemplateDraft) => void
+  toggleTemplate: (id: string) => void
+  deleteTemplate: (id: string) => void
+  undoDeleteTemplate: () => void
+  canUndoTemplateDelete: boolean
+  importTemplates: (incoming: readonly CustomDecisionTemplate[], mode: ImportMode) => { added: number; skipped: number; replaced: number }
 }
 
 const StoreContext = createContext<Store | null>(null)
@@ -78,6 +106,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(load)
   const [history, setHistory] = useState<SavedBrief[]>(loadHistory)
   const [savedAt, setSavedAt] = useState('')
+  const [initialTemplates] = useState(loadTemplates)
+  const [templateStore, setTemplateStore] = useState<CustomTemplateStore>(initialTemplates.store)
+  const [templatesNotice, setTemplatesNotice] = useState(initialTemplates.notice)
+  const [lastDeleted, setLastDeleted] = useState<{ template: CustomDecisionTemplate; index: number } | null>(null)
 
   useEffect(() => {
     try {
@@ -106,6 +138,111 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return next
     })
   }, [session])
+
+  // Custom checks are written only when they change, and a browser that cannot
+  // store them still works for the session.
+  const templatesReady = useRef(false)
+  useEffect(() => {
+    if (!templatesReady.current) {
+      templatesReady.current = true
+      return
+    }
+    try {
+      localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templateStore))
+      setTemplatesNotice('')
+    } catch {
+      setTemplatesNotice('This browser will not save your checks. They will work in this session only.')
+    }
+  }, [templateStore])
+
+  // Another tab may have saved a newer list. Adopt it when this tab is focused,
+  // so a stale tab cannot quietly overwrite newer checks.
+  useEffect(() => {
+    const onFocus = () => {
+      const next = loadTemplates()
+      if (JSON.stringify(next.store) !== JSON.stringify(templateStore)) setTemplateStore(next.store)
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [templateStore])
+
+  const saveTemplate = useCallback((draft: TemplateDraft) => {
+    setTemplateStore((current) => {
+      if (draft.id) {
+        const existing = current.templates.find((template) => template.id === draft.id)
+        if (!existing) return current
+        return {
+          ...current,
+          templates: current.templates.map((template) =>
+            template.id === draft.id
+              ? {
+                  ...template,
+                  projectType: draft.projectType,
+                  title: draft.title,
+                  category: draft.category,
+                  priority: draft.priority,
+                  keywords: [...draft.keywords],
+                  whyItMatters: draft.whyItMatters,
+                  defaultQuestion: draft.defaultQuestion,
+                  enabled: draft.enabled,
+                }
+              : template,
+          ),
+        }
+      }
+      const order = current.nextOrder
+      const template: CustomDecisionTemplate = {
+        ...draft,
+        id: templateId(draft.projectType, order),
+        keywords: [...draft.keywords],
+        createdOrder: order,
+      }
+      return { version: 1, nextOrder: order + 1, templates: [...current.templates, template] }
+    })
+  }, [])
+
+  const toggleTemplate = useCallback((id: string) => {
+    setTemplateStore((current) => ({
+      ...current,
+      templates: current.templates.map((template) =>
+        template.id === id ? { ...template, enabled: !template.enabled } : template,
+      ),
+    }))
+  }, [])
+
+  const deleteTemplate = useCallback(
+    (id: string) => {
+      const index = templateStore.templates.findIndex((template) => template.id === id)
+      if (index === -1) return
+      setLastDeleted({ template: templateStore.templates[index], index })
+      setTemplateStore((current) => ({
+        ...current,
+        templates: current.templates.filter((template) => template.id !== id),
+      }))
+    },
+    [templateStore],
+  )
+
+  const undoDeleteTemplate = useCallback(() => {
+    if (!lastDeleted) return
+    const { template, index } = lastDeleted
+    setTemplateStore((current) => {
+      if (current.templates.some((entry) => entry.id === template.id)) return current
+      const templates = [...current.templates]
+      templates.splice(Math.min(index, templates.length), 0, template)
+      return { ...current, templates }
+    })
+    setLastDeleted(null)
+  }, [lastDeleted])
+
+  const importTemplates = useCallback(
+    (incoming: readonly CustomDecisionTemplate[], mode: ImportMode) => {
+      const result = mergeTemplateImport(templateStore.templates, incoming, mode, templateStore.nextOrder)
+      setTemplateStore({ version: 1, nextOrder: result.nextOrder, templates: result.templates })
+      return { added: result.added, skipped: result.skipped, replaced: result.replaced }
+    },
+    [templateStore],
+  )
 
   const start = useCallback((request: string) => {
     setSavedAt('')
@@ -143,8 +280,42 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ session, history, savedAt, start, setDraft, updateDraft, openSaved, reset }),
-    [session, history, savedAt, start, setDraft, updateDraft, openSaved, reset],
+    () => ({
+      session,
+      history,
+      savedAt,
+      start,
+      setDraft,
+      updateDraft,
+      openSaved,
+      reset,
+      templates: [...templateStore.templates],
+      templatesNotice,
+      saveTemplate,
+      toggleTemplate,
+      deleteTemplate,
+      undoDeleteTemplate,
+      canUndoTemplateDelete: lastDeleted !== null,
+      importTemplates,
+    }),
+    [
+      session,
+      history,
+      savedAt,
+      start,
+      setDraft,
+      updateDraft,
+      openSaved,
+      reset,
+      templateStore,
+      templatesNotice,
+      saveTemplate,
+      toggleTemplate,
+      deleteTemplate,
+      undoDeleteTemplate,
+      lastDeleted,
+      importTemplates,
+    ],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

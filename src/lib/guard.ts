@@ -18,6 +18,9 @@ export function checkDraft(draft: Draft, request: string): GuardResult {
   let checked = 0
 
   for (const item of draft.analysis.items) {
+    // A quote the client's own edit replaced is kept as history, not as support
+    // for the new wording, so it is not checked against the client's new text.
+    if (item.quoteSuperseded) continue
     if (!item.quote) continue
     checked++
     const exact =

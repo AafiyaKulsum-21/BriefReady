@@ -1,12 +1,16 @@
 import { MotionConfig } from 'motion/react'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router'
 
 import { Container } from './components/Bits'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
+import { HeaderActionsProvider } from './components/HeaderSlot'
 import { ToastProvider } from './components/Toast'
 import { StoreProvider } from './lib/session'
+import { BriefAnswerPage } from './pages/BriefAnswer'
+import { BriefEditPage } from './pages/BriefEdit'
+import { BriefViewPage } from './pages/BriefView'
 import { Home } from './pages/Home'
 
 // The results screen carries the editor, the checklist and the PDF writer, so it
@@ -16,6 +20,9 @@ const BriefPage = lazy(() => import('./pages/Brief').then((module) => ({ default
 const TITLES: Record<string, string> = {
   '/': 'BriefReady | Turn a client message into a working brief',
   '/brief': 'Draft brief | BriefReady',
+  '/brief/answer': 'Answer a few questions | BriefReady',
+  '/brief/edit': 'Edit your brief | BriefReady',
+  '/brief/view': 'Read-only brief | BriefReady',
 }
 
 function ScrollManager() {
@@ -73,9 +80,29 @@ function Pages() {
             </Suspense>
           }
         />
+        <Route path="brief/answer" element={<BriefAnswerPage />} />
+        <Route path="brief/edit" element={<BriefEditPage />} />
+        <Route path="brief/view" element={<BriefViewPage />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </main>
+  )
+}
+
+/**
+ * The client pages are opened by someone who is not the freelancer, so they
+ * carry no app header, no navigation and no reminder bell.
+ */
+function Shell({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  const clientPage = pathname === '/brief/answer' || pathname === '/brief/edit' || pathname === '/brief/view'
+
+  return (
+    <div className="flex min-h-svh flex-col">
+      {!clientPage && <Header />}
+      {children}
+      {!clientPage && <Footer />}
+    </div>
   )
 }
 
@@ -86,11 +113,11 @@ export function App() {
         <StoreProvider>
           <ToastProvider>
             <ScrollManager />
-            <div className="flex min-h-svh flex-col">
-              <Header />
-              <Pages />
-              <Footer />
-            </div>
+            <HeaderActionsProvider>
+              <Shell>
+                <Pages />
+              </Shell>
+            </HeaderActionsProvider>
           </ToastProvider>
         </StoreProvider>
       </MotionConfig>

@@ -1,0 +1,184 @@
+<!doctype html>
+<!-- Source for public/og-image.png. Render with headless Chrome at 1200x630:
+     chrome --headless=new --window-size=1200,630 --screenshot=public/og-image.png scripts/og-card.html -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>BriefReady social card</title>
+    <style>
+      @font-face {
+        font-family: 'Fraunces';
+        font-weight: 400 700;
+        src: url('../public/fonts/fraunces-normal-latin.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Karla';
+        font-weight: 400 700;
+        src: url('../public/fonts/karla-normal-latin.woff2') format('woff2');
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 1200px;
+        height: 630px;
+      }
+      body {
+        background: #f7f2e9;
+        color: #292522;
+        font-family: 'Karla', sans-serif;
+        padding: 54px 72px 42px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+        position: relative;
+      }
+      .dot {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+        background: #b97880;
+        margin-left: 5px;
+        vertical-align: baseline;
+      }
+      .brand {
+        font-family: 'Fraunces', serif;
+        font-size: 34px;
+        font-weight: 600;
+        letter-spacing: -0.04em;
+      }
+      .eyebrow {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #b97880;
+      }
+      h1 {
+        font-family: 'Fraunces', serif;
+        font-size: 50px;
+        line-height: 1.06;
+        letter-spacing: -0.035em;
+        font-weight: 500;
+        margin: 14px 0 0;
+        max-width: 760px;
+        text-wrap: balance;
+      }
+      .rule {
+        width: 80px;
+        height: 2px;
+        background: #b97880;
+        margin: 20px 0 16px;
+      }
+      .sub {
+        font-size: 18px;
+        line-height: 1.5;
+        color: #81766f;
+        max-width: 660px;
+        margin: 0;
+      }
+      .statuses {
+        display: flex;
+        gap: 30px;
+        margin-top: 22px;
+        border-top: 1px solid #e9dde0;
+        padding-top: 14px;
+        max-width: 700px;
+      }
+      .status {
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .status i {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        display: inline-block;
+      }
+      .ok {
+        color: #2f5d46;
+      }
+      .ok i {
+        background: #2f5d46;
+      }
+      .warn {
+        color: #77531a;
+      }
+      .warn i {
+        background: #96702c;
+      }
+      .bad {
+        color: #9d3f2f;
+      }
+      .bad i {
+        background: #9d3f2f;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .pill {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #2e4438;
+        border: 1px solid #d8c7cc;
+        padding: 8px 14px;
+      }
+      .footer {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        font-size: 15px;
+        color: #81766f;
+      }
+      .mark {
+        position: absolute;
+        right: -120px;
+        top: -120px;
+        width: 420px;
+        height: 420px;
+        border-radius: 999px;
+        background: #f4dce2;
+        opacity: 0.55;
+      }
+    </style>
+  </head>
+  <body>
+    <span class="mark"></span>
+    <div>
+      <div class="top">
+        <p class="brand">BriefReady<span class="dot"></span></p>
+        <span class="pill">Rules engine · no key</span>
+      </div>
+      <div style="height: 30px"></div>
+      <p class="eyebrow" style="margin: 0">A scoping tool for freelance work</p>
+      <h1>Before you quote the work, write down what the client asked for.</h1>
+      <div class="rule"></div>
+      <p class="sub">
+        Separate what the client confirmed from what is unclear or missing. Every point keeps their exact sentence.
+      </p>
+      <div class="statuses">
+        <span class="status ok"><i></i>Confirmed</span>
+        <span class="status warn"><i></i>Unclear</span>
+        <span class="status bad"><i></i>Missing</span>
+      </div>
+    </div>
+    <div class="footer">
+      <span>A working brief before the work starts.</span>
+      <span>briefready.vercel.app</span>
+    </div>
+  </body>
+</html>

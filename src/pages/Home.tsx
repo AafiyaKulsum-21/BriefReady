@@ -189,7 +189,9 @@ export function Home() {
   const navigate = useNavigate()
   const location = useLocation()
   const demoStarted = useRef(false)
-  const [text, setText] = useState('')
+  // The request stays in the input when the freelancer goes back from /brief.
+  // The header's "Start a new request" clears the store, so the box is empty then.
+  const [text, setText] = useState(() => session?.request ?? '')
   const [error, setError] = useState('')
   const [focused, setFocused] = useState(false)
   const areaRef = useRef<HTMLTextAreaElement>(null)

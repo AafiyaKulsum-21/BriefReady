@@ -373,8 +373,13 @@ export function BriefPage() {
       <HeaderSlot>{headerActions}</HeaderSlot>
       <Container className="pt-5 pb-1 sm:pt-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link to="/" className="inline-flex items-center gap-1 text-xs font-semibold text-muted transition-colors hover:text-ink">
-            <ArrowLeft className="size-3.5" aria-hidden /> New request
+          <Link
+            to="/"
+            aria-label="Back to the request"
+            title="Back to the request"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-muted transition-colors hover:text-ink"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
           </Link>
           <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-medium text-muted">
             <span className="inline-flex size-1.5 rounded-full bg-ok" aria-hidden />

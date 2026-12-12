@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router'
 
+import { useStore } from '../lib/session'
 import { Container, Logo } from './Bits'
 import { useHeaderActions } from './HeaderSlot'
 import { ReminderBell } from './ReminderBell'
@@ -14,6 +15,8 @@ export function Header() {
   const { pathname } = useLocation()
   const onBrief = pathname === '/brief'
   const briefActions = useHeaderActions()
+  // A new request starts from an empty box, so the saved draft is dropped here.
+  const { reset } = useStore()
 
   return (
     <header className="sticky top-0 z-50 border-t-[3px] border-b border-t-clay border-b-line bg-paper print:hidden">
@@ -27,7 +30,11 @@ export function Header() {
             {briefActions}
             {briefActions && <span aria-hidden className="hidden h-5 w-px bg-line sm:block" />}
             <ReminderBell />
-            <Link to="/" className="hidden text-[13px] font-medium text-muted underline decoration-line underline-offset-4 transition-colors hover:text-ink hover:decoration-clay sm:inline">
+            <Link
+              to="/"
+              onClick={() => reset()}
+              className="hidden text-[13px] font-medium text-muted underline decoration-line underline-offset-4 transition-colors hover:text-ink hover:decoration-clay sm:inline"
+            >
               Start a new request
             </Link>
           </nav>

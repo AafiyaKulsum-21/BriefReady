@@ -366,7 +366,7 @@ export function Home() {
             </form>
 
             <div className="mt-5 border-t border-line pt-4">
-              <p className="text-[0.625rem] font-semibold tracking-[0.16em] text-muted uppercase">Or start with one of these</p>
+              <p className="text-base font-bold tracking-[0.12em] text-muted uppercase">Or start with one of these</p>
               <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
                 {EXAMPLES.map((example) => (
                   <button

@@ -3,6 +3,8 @@
 Measured on 12 December 2026, on the machine that builds this project (Windows 11,
 Chrome 143 headless, Node 24, Lighthouse 12).
 
+Live site: **https://briefready-tan-one.vercel.app**. Vercel builds it from `main` on every push.
+
 These are real runs of the production bundle. No number here is estimated.
 
 ## Lighthouse

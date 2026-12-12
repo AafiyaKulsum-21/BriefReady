@@ -1,5 +1,7 @@
 # BriefReady
 
+Live at **https://briefready-tan-one.vercel.app** — every push to `main` deploys it.
+
 Turn vague client requests into clear, editable project briefs — without guessing.
 
 Paste a client email, WhatsApp message, DM or meeting note. BriefReady separates

@@ -13,7 +13,8 @@
 
   --color-paper: #F7F2E9;
   --color-ink: #292522;
-  --color-muted: #81766F;
+  /* 5.5:1 on paper and 6.2:1 on white, so small grey text passes WCAG AA. */
+  --color-muted: #6B5F59;
   --color-line: #E9DDE0;
   --color-line-strong: #D8C7CC;
   --color-mist: #FAEEF1;
@@ -22,8 +23,9 @@
   --color-indigo-deep: #1f3129;
   --color-indigo-soft: #e3e9e1;
 
-  --color-clay: #B97880;
-  --color-clay-ink: #9F626A;
+  /* 5.0:1 on paper: the small clay labels are text, not decoration. */
+  --color-clay: #95565F;
+  --color-clay-ink: #82474F;
   --color-clay-soft: #F4DCE2;
 
   --color-blush: #F4DCE2;
@@ -104,6 +106,34 @@
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* Touch targets: on a phone every control measures at least 44x44 px. Links
+   inside running text stay inline, which WCAG 2.5.8 allows. */
+@media (max-width: 640px) {
+  button,
+  summary,
+  select,
+  [role='tab'],
+  a.inline-flex,
+  a.flex,
+  a.grid,
+  header a,
+  footer a,
+  label:has(> input[type='checkbox']) {
+    min-height: 44px;
+  }
+  button,
+  a.inline-flex,
+  [role='tab'] {
+    min-width: 44px;
+  }
+  header a,
+  footer a,
+  label:has(> input[type='checkbox']) {
+    display: inline-flex;
+    align-items: center;
   }
 }
 

@@ -26,7 +26,10 @@ export function Header() {
         </Link>
 
         {onBrief ? (
-          <nav aria-label="Brief actions" className="flex items-center gap-2 sm:gap-3">
+          <nav
+            aria-label="Brief actions"
+            className="no-scrollbar -mr-1 flex min-w-0 flex-1 items-center justify-end gap-2 overflow-x-auto px-1 sm:mr-0 sm:gap-3"
+          >
             {briefActions}
             {briefActions && <span aria-hidden className="hidden h-5 w-px bg-line sm:block" />}
             <ReminderBell />

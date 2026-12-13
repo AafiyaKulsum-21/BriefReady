@@ -252,7 +252,10 @@ export function Home() {
                 Paste the next request
                 <ArrowRight className="size-3.5" aria-hidden />
               </a>
-              <Link to="/?demo=1" className="text-sm text-muted underline decoration-line underline-offset-4 hover:text-ink">
+              <Link
+                to="/?demo=1"
+                className="-my-3 inline-block py-3 text-sm text-muted underline decoration-line underline-offset-4 hover:text-ink"
+              >
                 Or read a sample first
               </Link>
             </div>
@@ -502,7 +505,7 @@ export function Home() {
                   key={status.label}
                   className="border-b border-white/15 py-5 sm:border-b-0 sm:border-l sm:px-5 sm:first:border-l-0 sm:first:pl-0"
                 >
-                  <p className="font-display text-3xl text-paper/30 tabular-nums">0{index + 1}</p>
+                  <p className="font-display text-3xl text-paper/50 tabular-nums">0{index + 1}</p>
                   <h3 className="mt-4 text-[0.6875rem] font-semibold tracking-[0.16em] text-paper uppercase">{status.label}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-paper/75">{status.text}</p>
                   <p className="mt-4 border-t border-white/15 pt-3 text-xs leading-relaxed text-paper/70 italic">{status.example}</p>

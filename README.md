@@ -1,18 +1,52 @@
 # BriefReady
 
-Live at **https://briefready-tan-one.vercel.app** — every push to `main` deploys it.
+**Live: https://briefready-tan-one.vercel.app** — every push to `main` deploys it.
 
-Turn vague client requests into clear, editable project briefs — without guessing.
+Turn a vague client message into a clear, editable project brief — without guessing.
 
 Paste a client email, WhatsApp message, DM or meeting note. BriefReady separates
-what the client explicitly confirmed from what is unclear or missing, quotes the
-exact sentence behind every claim, writes a fifteen-section brief and a
-deliverables checklist, and generates prioritised questions you can copy and
-send.
+what the client confirmed from what is unclear or missing, quotes the sentence
+behind every claim, writes a fifteen-section brief and a deliverables checklist,
+and generates the questions you can copy and send.
 
-No sign-up, no integrations and no API key: the analysis engine is
+![BriefReady demo: paste a client message, get a brief, send a client link](docs/demo.gif)
+
+*Placeholder: record the 20-second flow and save it as `docs/demo.gif`. Steps are
+in [docs/README.md](docs/README.md).*
+
+## What you get
+
+| Paste a request | Read the brief | Ask the client |
+| --- | --- | --- |
+| ![Home page with the paste box and examples](docs/screenshots/home.png) | ![Brief page with the readiness meter and tabs](docs/screenshots/brief.png) | ![Client answer page with priority questions](docs/screenshots/client.png) |
+| One box, six examples, and a sample brief. | Readiness score, Analysis / Brief / Checklist / Questions tabs, and the original text beside the result. | A shareable link with the open questions, so the client can fill the gaps. |
+
+*Placeholders: save `home.png`, `brief.png` and `client.png` in
+`docs/screenshots/`. Steps are in [docs/README.md](docs/README.md).*
+
+No sign-up, no integrations and no API key. The analysis engine is
 deterministic, runs locally, and never invents a page count, deadline, budget or
 feature that the request does not state.
+
+## Accessibility
+
+The app targets WCAG 2.2 AA and the checks run in CI-able Playwright tests:
+
+- `e2e/a11y.spec.ts` runs axe-core on the home page, the brief page and the
+  client answer page. All three pass with zero WCAG A/AA violations.
+- The same file checks the 360 px layout: no sideways scroll, and every button,
+  tab, summary and form control is at least 44 × 44 px. Inline links inside a
+  sentence stay inline (WCAG 2.5.8 exemption).
+- Keyboard: the share dialog closes with `Escape` and returns focus to the
+  button that opened it. Tabs use arrow keys and expose `aria-selected`.
+- Colour: body text is at least 4.5:1 on paper, white and mist; the large
+  section numbers are at least 3:1. Focus rings use a 2 px clay outline with a
+  3 px offset.
+- Motion: `prefers-reduced-motion` turns off the toast and progress animations.
+
+```sh
+bun run test:e2e   # flow test plus the axe and 360 px checks
+```
 
 ## Run it
 
@@ -20,7 +54,7 @@ feature that the request does not state.
 bun install
 bun run dev        # http://localhost:5345 (Vite + the Worker in workerd)
 bun run typecheck
-bun test           # engine, conflict and assumption-guard tests
+bun test           # engine, conflict, guard, codec and API route tests
 bun run build      # dist/client + dist/briefready/index.js
 ```
 
@@ -35,7 +69,15 @@ build cannot clear that folder while the preview holds it.
 
 ## How the analysis works
 
-`src/lib/analyze.ts` is shared by the browser and the Worker:
+`src/lib/analyze.ts` orchestrates the rules in `src/lib/rules/`:
+
+- `detection.ts` — project type, page counts, negations and hedges.
+- `ambiguity.ts` — subjective words and why they matter.
+- `missingDecisions.ts` — the decisions the request never addresses, by project
+  type.
+- `draft.ts` — the fifteen-section brief and the deliverables checklist.
+
+The three states:
 
 - **Confirmed** — the request states it. Every item keeps the exact supporting
   sentence and its character offsets, which powers click-to-highlight in the
@@ -98,11 +140,12 @@ dev, Vercel and the tests have no binding and use the in-memory fallback in
 
 ```sh
 bun test          # engine, codec, component and API route tests (src/)
-bun run test:e2e  # Playwright: paste → brief → client link, in Chrome
+bun run test:e2e  # Playwright: flow, axe accessibility and 360 px layout checks
 ```
 
 The route tests call the Hono app directly, so they cover the real status codes,
-the `no-store` header and the 429 path without a network.
+the `no-store` header and the 429 path without a network. The Playwright tests
+use the installed Chrome and start the dev server on port 5345.
 
 ## No integrations, no key
 
@@ -116,9 +159,12 @@ no external endpoint is called, and drafts live in `localStorage`.
 
 ## Where things live
 
-- `src/lib/analyze.ts` — detection rules, negation/conditional handling, quote
-  extraction, ambiguity detection, missing-decision templates, and
-  brief/checklist/question generation.
+- `src/lib/analyze.ts` — orchestrator; exports the same `analyzeRequest`.
+- `src/lib/rules/detection.ts` — project type, page counts, negation and hedge
+  handling, quote extraction.
+- `src/lib/rules/ambiguity.ts` — subjective wording and its questions.
+- `src/lib/rules/missingDecisions.ts` — decision templates per project type.
+- `src/lib/rules/draft.ts` — brief and checklist builders.
 - `src/lib/conflicts.ts` — contradiction rules with both quoted sides.
 - `src/lib/guard.ts` — traceability and “To be confirmed” checks for the draft.
 - `src/lib/analyze.test.ts` — backend tests (`bun test`).
@@ -133,8 +179,12 @@ no external endpoint is called, and drafts live in `localStorage`.
   actions.
 - `src/components/results/` — original request with highlighting, analysis
   cards, brief editor, checklist, questions.
-- `src/styles.css` — paper/indigo palette and the three status colours.
+- `src/styles.css` — paper/indigo palette, three status colours, focus rings and
+  the mobile 44 px touch-target rules.
 - `src/worker/index.ts` — `GET /api/health`, `POST /api/analyze`, assets.
+- `e2e/brief.spec.ts` — end-to-end flow.
+- `e2e/a11y.spec.ts` — axe, 360 px and keyboard checks.
+- `docs/README.md` — how to record the demo and screenshots.
 
 Requests and drafts are saved only in the browser. The Worker does not store or
 log client text.

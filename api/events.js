@@ -34,7 +34,8 @@ function cleanEvent(value) {
   return { name: value.name, route, ...(Object.keys(props).length ? { props } : {}) }
 }
 
-module.exports = async function handler(request, response) {
+// The project is ESM ("type": "module"), so the handler must be an ESM export.
+export default async function handler(request, response) {
   if (request.method !== 'POST') {
     response.status(405).json({ error: 'Method not allowed' })
     return

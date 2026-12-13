@@ -9,8 +9,8 @@ const POINTS = [
     text: 'Every line points back to a sentence the client wrote. No model fills the gaps.',
   },
   {
-    title: 'Your text stays in the browser',
-    text: 'The brief is built on your device and saved in this browser. It is not stored on a server.',
+    title: 'Your text is never stored',
+    text: 'The rules read it once and save nothing. The brief stays in this browser.',
   },
   {
     title: 'No cookies, no ad trackers',

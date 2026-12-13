@@ -4,7 +4,13 @@
   "installCommand": "bun install",
   "buildCommand": "bun run build",
   "outputDirectory": "dist/client",
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/brief", "destination": "/index.html" },
+    { "source": "/brief/answer", "destination": "/index.html" },
+    { "source": "/brief/edit", "destination": "/index.html" },
+    { "source": "/brief/view", "destination": "/index.html" },
+    { "source": "/privacy", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

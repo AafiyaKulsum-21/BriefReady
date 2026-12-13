@@ -42,6 +42,10 @@ the tab closes.
   writes one line to its log. It stores nothing.
 - The live Vercel site uses `api/events.js`, which follows the same rules and
   writes to the Vercel runtime logs.
+- To read the counts, open **Vercel → your project → Logs** and search for
+  `briefready.event`. On Cloudflare, run `wrangler tail` in the Worker project.
+  There is no dashboard and no database, on purpose: the numbers are a short
+  trend line, not a profile. Hosting logs expire on their own schedule.
 - Do Not Track, Global Privacy Control, `?no-track` and the footer switch all
   stop the counts. The switch is remembered in `localStorage`.
 - Error reports carry the error name and message only. Emails, URLs, file paths
@@ -89,6 +93,10 @@ once `bun run build` has run.
 Do not start a Worker preview from `dist/briefready/wrangler.json` while a build
 is running: Wrangler keeps its dev state in `dist/briefready/.wrangler`, and the
 build cannot clear that folder while the preview holds it.
+
+On Vercel, `vercel.json` rewrites the five known routes to `index.html` and
+leaves every other path to the static host, so a wrong link returns a real 404
+with `public/404.html`.
 
 ## How the analysis works
 
@@ -154,10 +162,10 @@ draft (the UI ignores the extra field).
 The client calls `POST /api/analyze`; if that request fails, the same engine runs
 locally in the browser, so the core flow always works. The endpoint validates
 input length, sends `Cache-Control: no-store`, and allows 40 requests a minute
-per caller. On Cloudflare the count lives in the `ANALYZE_LIMITER` rate-limit
-binding (`ratelimits` in `wrangler.jsonc`), so it survives cold starts. Local
-dev, Vercel and the tests have no binding and use the in-memory fallback in
-`src/worker/rateLimit.ts`.
+per caller. Two files serve it: `src/worker/index.ts` on Cloudflare (with the
+`ANALYZE_LIMITER` binding from `wrangler.jsonc`) and `api/analyze.ts` on Vercel.
+Both run the same `analyzeRequest` and the same guard; neither stores the text.
+`api/health.js` answers the same health check on Vercel.
 
 ## Tests
 
@@ -167,8 +175,9 @@ bun run test:e2e  # Playwright: flow, axe accessibility and 360 px layout checks
 ```
 
 The route tests call the Hono app directly, so they cover the real status codes,
-the `no-store` header and the 429 path without a network. The Playwright tests
-use the installed Chrome and start the dev server on port 5345.
+the `no-store` header and the 429 path without a network. `src/worker/vercelApi.test.ts`
+calls the Vercel handler the same way. The Playwright tests use the installed
+Chrome and start the dev server on port 5345.
 
 ## No integrations, no key
 
@@ -177,8 +186,9 @@ project. `POST /api/analyze` runs the same deterministic engine the browser
 bundles, so the assumptions check runs on the server as well as on the device,
 and the results header always reads **Rules engine**.
 
-The request text is not sent anywhere else: the Worker does not store or log it,
-no external endpoint is called, and drafts live in `localStorage`.
+The request text goes to this project's own function on the same origin, and to
+nowhere else. That function does not store or log it. No third-party endpoint is
+called, and drafts live in `localStorage`.
 
 ## Where things live
 
@@ -210,7 +220,10 @@ no external endpoint is called, and drafts live in `localStorage`.
 - `src/lib/telemetry.ts` — the five counts, the opt-out and the error listeners.
 - `src/lib/telemetrySchema.ts` — the allowlist and the cleaning rules shared by
   the browser and the Worker.
-- `api/events.js` — the same rules for the Vercel function.
+- `api/analyze.ts`, `api/health.js` and `api/events.js` — the Vercel functions:
+the same engine, health check and event rules as the Worker.
+- `vercel.json` — known routes rewrite to `index.html`; an unknown path gets
+  `public/404.html` with a real 404 status.
 - `src/pages/Privacy.tsx` — the plain-language privacy page and its switch.
 - `docs/accounts-and-teams.md` — the accounts and teams proposal (no code yet).
 - `docs/README.md` — how to record the demo and screenshots.

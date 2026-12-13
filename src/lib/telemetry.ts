@@ -34,9 +34,15 @@ function readOff(): boolean {
   }
 }
 
+/** The browser itself asks not to be tracked. The switch cannot override this. */
+export function telemetryBlockedByBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return navigator.doNotTrack === '1' || Boolean((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl)
+}
+
 export function telemetryAllowed(): boolean {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
-  if (navigator.doNotTrack === '1' || (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl) {
+  if (telemetryBlockedByBrowser()) {
     return false
   }
   // Playwright and other automated browsers are not real users.

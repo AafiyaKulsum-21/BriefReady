@@ -1,7 +1,8 @@
 # Screenshots and demo
 
-The README links four files that are not in the repo yet. Make them with these
-steps. Keep the same names and paths.
+The README links four images. `docs/demo.gif` and the three screenshots were
+captured from the live site. Replace them when the design changes, and keep the
+same names and paths.
 
 - `docs/demo.gif` — the 20-second flow.
 - `docs/screenshots/home.png`

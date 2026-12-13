@@ -29,15 +29,17 @@ export function Privacy() {
           </ul>
           <p className="mt-3 text-sm leading-relaxed text-muted">
             Each count carries the page name and the time. Nothing links two visits to the same person. There is no
-            cookie, no device fingerprint and no IP address in the record.
+            cookie, no device fingerprint and no IP address in the record. One line per count goes to this site’s host
+            log. The host keeps its logs for a short time, then deletes them.
           </p>
         </section>
 
         <section>
-          <h2 className="font-display text-xl font-medium text-ink">What is never sent</h2>
+          <h2 className="font-display text-xl font-medium text-ink">What is never stored</h2>
           <p className="mt-3 text-sm leading-relaxed text-ink">
-            The request you paste, the brief, the client’s answers, your name, your email and the text of any file. The
-            engine reads them on your device. The server only counts that an action happened.
+            The request you paste and the client’s answers go to this site’s own function, which runs the same rules in
+            under a second. It does not write them to a database, a log or a backup. Your name, your email and the text
+            of any file are never sent at all. The finished brief stays in this browser.
           </p>
         </section>
 

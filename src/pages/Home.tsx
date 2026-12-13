@@ -263,7 +263,7 @@ export function Home() {
               </Link>
             </div>
             <p className="mt-4 hidden max-w-md text-xs leading-relaxed text-muted sm:block">
-              No account and no integrations. The rules engine runs in your browser.
+              No account and no integrations. Your text is read by rules, never stored.
             </p>
 
             <div className="mt-8 hidden max-w-sm border-t border-line pt-4 lg:block">
@@ -427,6 +427,8 @@ export function Home() {
         </Container>
       </section>
 
+      <TrustStrip />
+
       <section id="features" className="scroll-mt-20 border-b border-line">
         <Container className="py-16 sm:py-20">
           <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
@@ -485,8 +487,6 @@ export function Home() {
           </div>
         </Container>
       </section>
-
-      <TrustStrip />
 
       <section id="how" className="scroll-mt-20 bg-indigo text-paper">
         <Container className="py-16 sm:py-20">

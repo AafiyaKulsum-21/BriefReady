@@ -54,6 +54,11 @@ describe('pdf export', () => {
     expect(text).toContain('Questions for the client')
     expect(text).toContain('Evidence:')
     expect(text).toContain('Original request')
+    expect(text).toContain('BRIEF READINESS')
+    expect(text).toContain('/MediaBox [0 0 595.28 841.89]')
+    expect(text).toContain('Client Project Brief')
+    expect(text).toContain('Page 2 of')
+    expect(text).toContain('Generated')
     expect(text.trimEnd().endsWith('%%EOF')).toBe(true)
     // Base-14 Helvetica is single-byte, so the export must stay ASCII.
     expect(/[^\x00-\x7F]/.test(text)).toBe(false)

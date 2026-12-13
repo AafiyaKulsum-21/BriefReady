@@ -5,6 +5,7 @@ import { ImportReplyDialog } from '../answer/ImportReplyDialog'
 import { ImportClientEdits } from '../edit/ReviewChangesDialog'
 import { ShareEditPanel } from '../edit/ShareEditPanel'
 import { hasEditableContent } from '../../lib/editBuild'
+import { menuPositionFor, type MenuPosition } from '../../lib/menuPosition'
 import type { EditLinkRecord } from '../../lib/editTypes'
 import type { Draft } from '../../lib/types'
 
@@ -29,7 +30,17 @@ export function ClientMenu({
   // A code pasted into the wrong dialog moves to the right one with its text.
   const [carry, setCarry] = useState<{ panel: Panel; code: string } | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const [menuPos, setMenuPos] = useState<MenuPosition>()
   const canShare = hasEditableContent(draft)
+
+  // The header nav scrolls on a narrow screen, which clips an absolute child.
+  // A fixed menu below the button stays visible at every width.
+  const toggleMenu = () => {
+    const next = !menuOpen
+    setMenuOpen(next)
+    if (next) setMenuPos(menuPositionFor(buttonRef.current, 288))
+  }
 
   useEffect(() => {
     if (!menuOpen) return
@@ -85,8 +96,9 @@ export function ClientMenu({
     <>
       <div className="relative" ref={wrapRef}>
         <button
+          ref={buttonRef}
           type="button"
-          onClick={() => setMenuOpen((value) => !value)}
+          onClick={toggleMenu}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           title="Send a link to your client, or import what they send back."
@@ -100,7 +112,8 @@ export function ClientMenu({
           <div
             role="menu"
             aria-label="Share and import"
-            className="absolute left-0 z-50 mt-1 w-72 overflow-hidden rounded-md border border-line bg-white py-1 shadow-md"
+            style={{ top: menuPos?.top, left: menuPos?.left }}
+            className="fixed z-[60] w-72 overflow-hidden rounded-md border border-line bg-white py-1 shadow-md"
           >
             {items.map((item) => (
               <button

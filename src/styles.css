@@ -110,31 +110,34 @@
 }
 
 /* Touch targets: on a phone every control measures at least 44x44 px. Links
-   inside running text stay inline, which WCAG 2.5.8 allows. */
-@media (max-width: 640px) {
-  button,
-  summary,
-  select,
-  [role='tab'],
-  a.inline-flex,
-  a.flex,
-  a.grid,
-  header a,
-  footer a,
-  label:has(> input[type='checkbox']) {
-    min-height: 44px;
-  }
-  button,
-  a.inline-flex,
-  footer a,
-  [role='tab'] {
-    min-width: 44px;
-  }
-  header a,
-  footer a,
-  label:has(> input[type='checkbox']) {
-    display: inline-flex;
-    align-items: center;
+   inside running text stay inline, which WCAG 2.5.8 allows. The block sits in
+   the base layer, so a utility such as `hidden` still wins over `display`. */
+@layer base {
+  @media (max-width: 640px) {
+    button,
+    summary,
+    select,
+    [role='tab'],
+    a.inline-flex,
+    a.flex,
+    a.grid,
+    header a,
+    footer a,
+    label:has(> input[type='checkbox']) {
+      min-height: 44px;
+    }
+    button,
+    a.inline-flex,
+    footer a,
+    [role='tab'] {
+      min-width: 44px;
+    }
+    header a,
+    footer a,
+    label:has(> input[type='checkbox']) {
+      display: inline-flex;
+      align-items: center;
+    }
   }
 }
 

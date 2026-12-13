@@ -21,6 +21,7 @@ import { checkSignature, validateTemplates } from '../lib/customTemplates'
 import { cx } from '../lib/cx'
 import { findDeadline } from '../lib/deadline'
 import { recount } from '../lib/draft'
+import { menuPositionFor, type MenuPosition } from '../lib/menuPosition'
 import { EDIT_LIMITS } from '../lib/editTypes'
 import { briefToMarkdown, formatTimestamp, safeFilename } from '../lib/format'
 import { useStore } from '../lib/session'
@@ -106,7 +107,15 @@ export function BriefPage() {
   const [tab, setTab] = useState<Tab>(() => initialTab(session?.id))
   const [active, setActive] = useState<Citation | null>(null)
   const [downloadOpen, setDownloadOpen] = useState(false)
+  const [downloadPos, setDownloadPos] = useState<MenuPosition>()
   const downloadRef = useRef<HTMLDivElement>(null)
+  const downloadButtonRef = useRef<HTMLButtonElement>(null)
+
+  const toggleDownload = () => {
+    const next = !downloadOpen
+    setDownloadOpen(next)
+    if (next) setDownloadPos(menuPositionFor(downloadButtonRef.current, 176))
+  }
 
   useEffect(() => {
     if (!downloadOpen) return
@@ -295,8 +304,9 @@ export function BriefPage() {
       </button>
       <div className="relative" ref={downloadRef}>
         <button
+          ref={downloadButtonRef}
           type="button"
-          onClick={() => setDownloadOpen((value) => !value)}
+          onClick={toggleDownload}
           aria-label="Download"
           title="Download"
           aria-haspopup="menu"
@@ -310,7 +320,8 @@ export function BriefPage() {
         {downloadOpen && (
           <div
             role="menu"
-            className="absolute right-0 z-50 mt-1 w-44 overflow-hidden rounded-md border border-line bg-white py-1 shadow-md"
+            style={{ top: downloadPos?.top, left: downloadPos?.left }}
+            className="fixed z-[60] w-44 overflow-hidden rounded-md border border-line bg-white py-1 shadow-md"
           >
             <button
               type="button"

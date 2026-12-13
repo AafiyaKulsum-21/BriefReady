@@ -4,7 +4,7 @@ import { findDateMentions, type DateKind } from './deadline'
 import { useStore } from './session'
 import type { Draft } from './types'
 
-export type ReminderStatus = 'pending' | 'done'
+type ReminderStatus = 'pending' | 'done'
 
 /** A date kept in this browser's diary, with what the client's sentence said it was for. */
 export type Reminder = {
@@ -237,7 +237,7 @@ export function reminderKindLabel(reminder: Reminder): string {
   }
 }
 
-export function reminderDaysLeft(date: string, now: Date = new Date()): number {
+function reminderDaysLeft(date: string, now: Date = new Date()): number {
   const at = dateAtUtc(date)
   if (at === null) return 0
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
@@ -257,7 +257,7 @@ export function isUrgent(reminder: Reminder, now?: Date): boolean {
   return reminder.status === 'pending' && reminderDaysLeft(reminder.date, now) <= 2
 }
 
-export function sortReminders(reminders: Reminder[]): Reminder[] {
+function sortReminders(reminders: Reminder[]): Reminder[] {
   return [...reminders].sort((a, b) => a.date.localeCompare(b.date) || a.addedAt.localeCompare(b.addedAt))
 }
 

@@ -1,6 +1,6 @@
 import type { ChecklistItem, ClientQuestion, Draft, ExtractedItem, Priority, Status } from './types'
 
-export const STATUS_LABEL: Record<Status, string> = {
+const STATUS_LABEL: Record<Status, string> = {
   confirmed: 'Confirmed',
   unclear: 'Unclear',
   missing: 'Missing',
@@ -115,7 +115,7 @@ const rank = (list: string[], value: string) => {
  * Critical first (budget, deadline, deliverables), then important, then
  * optional, and inside each tier by the part of the project it affects.
  */
-export function orderQuestions(questions: ClientQuestion[]): ClientQuestion[] {
+function orderQuestions(questions: ClientQuestion[]): ClientQuestion[] {
   return [...questions].sort(
     (a, b) =>
       rank(TIER_ORDER, a.priority) - rank(TIER_ORDER, b.priority) ||

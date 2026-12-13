@@ -12,7 +12,7 @@ import type { Brief, ChecklistItem, Draft, ExtractedItem } from './types'
  * where a fact came from.
  */
 
-export type ReviewRowKind = 'answer' | 'unsure' | 'skipped' | 'already' | 'unmatched'
+type ReviewRowKind = 'answer' | 'unsure' | 'skipped' | 'already' | 'unmatched'
 
 export type ReviewRow = {
   id: string

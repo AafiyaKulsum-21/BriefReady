@@ -12,9 +12,9 @@ import type { Brief, ClientQuestion, Draft, ExtractedItem } from './types'
  * chooses, or the change stays out.
  */
 
-export type MergeSituation = 'clean' | 'already' | 'conflict' | 'unchanged' | 'orphan' | 'add'
+type MergeSituation = 'clean' | 'already' | 'conflict' | 'unchanged' | 'orphan' | 'add'
 
-export type MergeTarget =
+type MergeTarget =
   | { kind: 'decision'; questionId: string }
   | { kind: 'gap'; sectionId: string; bulletId: string }
   | { kind: 'section'; sectionId: string }

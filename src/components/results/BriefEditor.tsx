@@ -12,7 +12,7 @@ const CHIP: Record<Status, string> = {
   missing: 'border-line-strong text-muted',
 }
 
-export function sectionText(section: BriefSection) {
+function sectionText(section: BriefSection) {
   return [
     `## ${section.title}`,
     section.body,

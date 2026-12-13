@@ -92,7 +92,7 @@ function resolveYear(yearToken: string | undefined, month: number, day: number, 
   return thisYear
 }
 
-export function formatDeadlineDate(at: number): string {
+function formatDeadlineDate(at: number): string {
   try {
     return new Intl.DateTimeFormat(undefined, {
       weekday: 'short',
@@ -158,7 +158,7 @@ function beforeFirstBoundary(value: string): number {
   return match ? (match.index ?? value.length) : value.length
 }
 
-export function classifyDateContext(
+function classifyDateContext(
   text: string,
   index: number,
   allowSentenceFallback = true,

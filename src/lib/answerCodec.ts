@@ -493,11 +493,6 @@ export function buildAnswerUrl(origin: string, payload: string, withView = false
   return `${base}/brief/answer#d=${payload}${withView ? '&view=1' : ''}`
 }
 
-export function buildViewUrl(origin: string, payload: string): string {
-  const base = origin.replace(/\/+$/, '')
-  return `${base}/brief/view#d=${payload}`
-}
-
 export function buildReplyUrl(origin: string, payload: string): string {
   const base = origin.replace(/\/+$/, '')
   return `${base}/brief#r=${payload}`

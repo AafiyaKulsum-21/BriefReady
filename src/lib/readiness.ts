@@ -25,10 +25,10 @@ import type { ExtractedItem, Priority } from './types'
  *   prediction of project success, quality or profitability.
  */
 
-export const READINESS_WEIGHT: Record<Priority, number> = { high: 3, medium: 2, low: 1 }
+const READINESS_WEIGHT: Record<Priority, number> = { high: 3, medium: 2, low: 1 }
 
 /** An Unclear item is worth a third of its weight: raised, but not settled. */
-export const UNCLEAR_CREDIT = 1 / 3
+const UNCLEAR_CREDIT = 1 / 3
 
 export type ReadinessScore = {
   readiness: number
@@ -39,7 +39,7 @@ export type ReadinessScore = {
   possible: number
 }
 
-export function readinessLabelFor(readiness: number): ReadinessScore['readinessLabel'] {
+function readinessLabelFor(readiness: number): ReadinessScore['readinessLabel'] {
   if (readiness >= 75) return 'High'
   if (readiness >= 45) return 'Medium'
   return 'Low'

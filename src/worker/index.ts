@@ -34,6 +34,50 @@ function takeToken(key: string) {
 
 const app = new Hono<{ Bindings: Env }>()
 
+const SECURITY_HEADERS: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+}
+
+// The document loads only its own files. Inline style attributes are allowed
+// because the app sets a few widths at runtime; `blob:` is allowed because the
+// downloads are built in the browser. Keep this list in step with any new
+// origin, or the browser will block it.
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self' blob:",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ')
+
+function isLocalHost(url: string): boolean {
+  const { hostname } = new URL(url)
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.localhost')
+}
+
+// Security headers on every response. The CSP is skipped on a local preview
+// because Vite's dev server injects an inline module script.
+app.use('*', async (c, next) => {
+  await next()
+  const response = new Response(c.res.body, c.res)
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value)
+  const isDocument = (response.headers.get('content-type') ?? '').includes('text/html')
+  if (isDocument && !isLocalHost(c.req.url)) {
+    response.headers.set('Content-Security-Policy', CONTENT_SECURITY_POLICY)
+  }
+  c.res = response
+})
+
 app.use('/api/*', async (c, next) => {
   await next()
   c.header('Cache-Control', 'no-store')

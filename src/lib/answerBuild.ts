@@ -15,7 +15,7 @@ export type OpenQuestion = AnswerQuestion & {
   category: string
 }
 
-export function areaForCategory(category: string): AnswerArea {
+function areaForCategory(category: string): AnswerArea {
   if (category === 'Budget') return 'price'
   if (category === 'Timeline') return 'timeline'
   if (
@@ -32,7 +32,7 @@ export function areaForCategory(category: string): AnswerArea {
   return 'other'
 }
 
-export function priorityFor(item: ExtractedItem): AnswerPriority {
+function priorityFor(item: ExtractedItem): AnswerPriority {
   if (item.priority === 'high') return 'critical'
   if (item.priority === 'medium') return 'important'
   return 'nice'
@@ -95,7 +95,7 @@ export function collectOpenQuestions(draft: Draft): OpenQuestion[] {
 }
 
 /** The read-only brief, with internal labels removed and no numbers or notes. */
-export function readOnlyBriefFrom(draft: Draft): ReadOnlyBrief {
+function readOnlyBriefFrom(draft: Draft): ReadOnlyBrief {
   const sections = draft.brief.sections
     // The open-questions section is the freelancer's own working list.
     .filter((section) => section.id !== 'questions')

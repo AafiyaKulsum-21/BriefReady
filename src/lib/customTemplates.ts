@@ -17,10 +17,10 @@ import {
  * Everything is pure: no React, no storage, no network, no randomness.
  */
 
-export const TEMPLATE_FORMAT = 'briefready-custom-templates'
-export const TEMPLATE_VERSION = 1
-export const MAX_TEMPLATES = 200
-export const MAX_IMPORT_CHARS = 200_000
+const TEMPLATE_FORMAT = 'briefready-custom-templates'
+const TEMPLATE_VERSION = 1
+const MAX_TEMPLATES = 200
+const MAX_IMPORT_CHARS = 200_000
 
 export const TEMPLATE_LIMITS = {
   title: { min: 3, max: 80 },
@@ -30,7 +30,7 @@ export const TEMPLATE_LIMITS = {
   question: { min: 10, max: 240 },
 } as const
 
-export const PRIORITIES: readonly Priority[] = ['high', 'medium', 'low']
+const PRIORITIES: readonly Priority[] = ['high', 'medium', 'low']
 
 export const PROJECT_TYPES: readonly ProjectType[] = [
   'website',
@@ -67,16 +67,16 @@ const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 export type TemplateResult = { ok: true; value: CustomDecisionTemplate } | { ok: false; reason: string }
 
 /** Collapses whitespace and trims. Used on every text field. */
-export function tidyText(value: string): string {
+function tidyText(value: string): string {
   return value.replace(/\s+/g, ' ').trim()
 }
 
 /** Case-insensitive form used for comparisons, never for display. */
-export function compareKey(value: string): string {
+function compareKey(value: string): string {
   return tidyText(value).toLowerCase().replace(/[^a-z0-9\u00c0-\uffff ]/g, '')
 }
 
-export function isProjectType(value: unknown): value is ProjectType {
+function isProjectType(value: unknown): value is ProjectType {
   return typeof value === 'string' && (PROJECT_TYPES as readonly string[]).includes(value)
 }
 
@@ -84,7 +84,7 @@ export function isAuditCategory(value: unknown): value is AuditCategory {
   return typeof value === 'string' && (AUDIT_CATEGORIES as readonly string[]).includes(value)
 }
 
-export function isPriority(value: unknown): value is Priority {
+function isPriority(value: unknown): value is Priority {
   return typeof value === 'string' && (PRIORITIES as readonly string[]).includes(value)
 }
 
@@ -311,7 +311,7 @@ export function exportTemplates(
   return JSON.stringify({ format: TEMPLATE_FORMAT, version: TEMPLATE_VERSION, templates: entries }, null, 2)
 }
 
-export type ImportProblem = { label: string; reason: string }
+type ImportProblem = { label: string; reason: string }
 
 export type ImportParse =
   | { ok: false; reason: string }

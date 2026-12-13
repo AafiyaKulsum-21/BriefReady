@@ -88,8 +88,21 @@ draft (the UI ignores the extra field).
 
 The client calls `POST /api/analyze`; if that request fails, the same engine runs
 locally in the browser, so the core flow always works. The endpoint validates
-input length, sends `Cache-Control: no-store`, and applies a best-effort
-per-isolate rate limit (40 requests a minute).
+input length, sends `Cache-Control: no-store`, and allows 40 requests a minute
+per caller. On Cloudflare the count lives in the `ANALYZE_LIMITER` rate-limit
+binding (`ratelimits` in `wrangler.jsonc`), so it survives cold starts. Local
+dev, Vercel and the tests have no binding and use the in-memory fallback in
+`src/worker/rateLimit.ts`.
+
+## Tests
+
+```sh
+bun test          # engine, codec, component and API route tests (src/)
+bun run test:e2e  # Playwright: paste → brief → client link, in Chrome
+```
+
+The route tests call the Hono app directly, so they cover the real status codes,
+the `no-store` header and the 429 path without a network.
 
 ## No integrations, no key
 

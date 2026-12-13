@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { analyzeRequest } from '../lib/analyze'
 import { validateTemplates } from '../lib/customTemplates'
 import { checkDraft } from '../lib/guard'
+import { takeToken, type RateLimitBinding } from './rateLimit'
 
 // The Worker in front of the static app. /api/analyze runs the same
 // deterministic engine the browser bundles, so the assumption guard runs
@@ -10,26 +11,9 @@ import { checkDraft } from '../lib/guard'
 // third-party service is called: there is no API key anywhere in this app.
 type Env = {
   ASSETS: Fetcher
-}
-
-const WINDOW_MS = 60_000
-const LIMIT = 40
-const buckets = new Map<string, { count: number; resetAt: number }>()
-
-/** Best-effort per-isolate rate limit. Cloudflare also enforces platform limits. */
-function takeToken(key: string) {
-  const now = Date.now()
-  if (buckets.size > 5000) buckets.clear()
-  const bucket = buckets.get(key)
-  if (!bucket || bucket.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + WINDOW_MS })
-    return { allowed: true, retryAfter: 0 }
-  }
-  bucket.count += 1
-  if (bucket.count > LIMIT) {
-    return { allowed: false, retryAfter: Math.ceil((bucket.resetAt - now) / 1000) }
-  }
-  return { allowed: true, retryAfter: 0 }
+  // Set by the `ratelimits` block in wrangler.jsonc on Cloudflare. Absent
+  // locally, on Vercel and in tests, where the in-memory fallback runs.
+  ANALYZE_LIMITER?: RateLimitBinding
 }
 
 const app = new Hono<{ Bindings: Env }>()
@@ -91,7 +75,7 @@ app.post('/api/analyze', async (c) => {
   // rate-limit the single developer out of their own preview, so the limiter
   // only applies when a caller address exists.
   const ip = c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for') ?? c.req.header('x-real-ip')
-  const limit = ip ? takeToken(ip) : { allowed: true, retryAfter: 0 }
+  const limit = ip ? await takeToken(c.env?.ANALYZE_LIMITER, ip) : { allowed: true, retryAfter: 0 }
   if (!limit.allowed) {
     c.header('Retry-After', String(limit.retryAfter))
     return c.json({ error: 'Too many analysis requests. Please wait a moment and try again.' }, 429)

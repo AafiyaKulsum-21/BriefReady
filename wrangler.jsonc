@@ -12,5 +12,16 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": true
   },
+  // The binding keeps the 40-per-minute limit across Worker instances and cold
+  // starts. `namespace_id` is any integer unique to this Cloudflare account;
+  // the same name is read in src/worker/index.ts. Local dev and tests have no
+  // binding and use the in-memory fallback in src/worker/rateLimit.ts.
+  "ratelimits": [
+    {
+      "name": "ANALYZE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 40, "period": 60 }
+    }
+  ],
   "observability": { "enabled": true }
 }

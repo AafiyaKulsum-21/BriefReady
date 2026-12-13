@@ -52,6 +52,28 @@ test('paste a request, build a brief, and open the client link', async ({ page }
  * inside it was clipped, so the Download button looked dead. The menu is now
  * fixed to the viewport, and this test keeps it that way.
  */
+test('a cold open of /brief shows the landing page, a refresh keeps the brief', async ({ page }) => {
+  await buildBrief(page)
+  const heading = page.getByRole('heading', { level: 1 })
+  // The draft reaches localStorage in a React effect, so wait for the save
+  // before opening a second document.
+  await page.waitForFunction(() => Boolean(JSON.parse(localStorage.getItem('briefready:v1') ?? 'null')?.draft))
+
+  // A bookmark or pasted URL loads the document directly: show the first page.
+  await page.goto('/brief')
+  await expect(page).toHaveURL(/\/$/)
+  await expect(heading).toContainText('Before you quote')
+
+  // The draft is still there, one click away.
+  await page.getByRole('link', { name: /Continue draft/ }).click()
+  await expect(heading).toContainText('Website brief')
+
+  // A refresh must not throw away the place someone was reading.
+  await page.reload()
+  await expect(page).toHaveURL(/\/brief$/)
+  await expect(heading).toContainText('Website brief')
+})
+
 test('the download menu is usable at 360 px and gives both files', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await buildBrief(page)

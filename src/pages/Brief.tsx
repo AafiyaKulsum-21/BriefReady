@@ -21,6 +21,7 @@ import { checkSignature, validateTemplates } from '../lib/customTemplates'
 import { cx } from '../lib/cx'
 import { findDeadline } from '../lib/deadline'
 import { recount } from '../lib/draft'
+import { entryPath, openedByUrl } from '../lib/entryRoute'
 import { menuPositionFor, type MenuPosition } from '../lib/menuPosition'
 import { EDIT_LIMITS } from '../lib/editTypes'
 import { briefToMarkdown, formatTimestamp, safeFilename } from '../lib/format'
@@ -28,6 +29,9 @@ import { useStore } from '../lib/session'
 import type { Brief as BriefModel, CustomDecisionTemplate, Draft, ExtractedItem } from '../lib/types'
 
 const ANALYZE_TIMEOUT_MS = 20_000
+
+/** One check per document load, shared by every mount of this page. */
+let entryChecked = false
 
 type IgnoredCheck = { id: string; reason: string }
 
@@ -150,6 +154,15 @@ export function BriefPage() {
 
   useEffect(() => {
     if (!session) navigate('/', { replace: true })
+  }, [session, navigate])
+
+  // A bookmarked or shared /brief URL should still open the first page. A
+  // refresh stays where it is, so nobody loses their place while working. The
+  // check runs once per document, so the draft stays one click away.
+  useEffect(() => {
+    if (entryChecked) return
+    entryChecked = true
+    if (session && entryPath() === '/brief' && openedByUrl()) navigate('/', { replace: true })
   }, [session, navigate])
 
   useEffect(() => {

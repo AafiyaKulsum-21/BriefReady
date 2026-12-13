@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import handler from '../../api/analyze'
+import handler from './vercelAnalyze'
 
 type Result = { code: number; body: unknown; headers: Record<string, string> }
 

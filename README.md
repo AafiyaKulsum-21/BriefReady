@@ -83,6 +83,7 @@ bun run dev        # http://localhost:5345 (Vite + the Worker in workerd)
 bun run typecheck
 bun test           # engine, conflict, guard, codec and API route tests
 bun run build      # dist/client + dist/briefready/index.js
+bun run build:api  # api/analyze.js, the bundled Vercel function
 ```
 
 The build also writes a pre-bundled Worker to `dist/briefready/index.js`, and
@@ -220,8 +221,10 @@ called, and drafts live in `localStorage`.
 - `src/lib/telemetry.ts` — the five counts, the opt-out and the error listeners.
 - `src/lib/telemetrySchema.ts` — the allowlist and the cleaning rules shared by
   the browser and the Worker.
-- `api/analyze.ts`, `api/health.js` and `api/events.js` — the Vercel functions:
-the same engine, health check and event rules as the Worker.
+- `src/worker/vercelAnalyze.ts` — the Vercel analysis handler; edit this file.
+- `api/analyze.js` — generated from that file by `bun run build:api` and
+  committed, so Vercel runs plain JavaScript with the engine bundled in.
+- `api/health.js`, `api/events.js` — the other Vercel functions.
 - `vercel.json` — known routes rewrite to `index.html`; an unknown path gets
   `public/404.html` with a real 404 status.
 - `src/pages/Privacy.tsx` — the plain-language privacy page and its switch.

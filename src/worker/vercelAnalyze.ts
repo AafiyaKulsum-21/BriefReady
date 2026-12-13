@@ -1,18 +1,22 @@
-// The same analysis endpoint for the Vercel deployment, so the live site can
-// reach the rules engine instead of logging a 404 and falling back. It keeps
-// the Worker's contract: same limits, same status codes, no storage.
-import { analyzeRequest } from '../src/lib/analyze'
-import { validateTemplates } from '../src/lib/customTemplates'
-import { checkDraft } from '../src/lib/guard'
-import { takeToken } from '../src/worker/rateLimit'
+// The analysis endpoint for the Vercel deployment, so the live site can reach
+// the rules engine instead of logging a 404 and falling back. It keeps the
+// Worker's contract: same limits, same status codes, no storage.
+//
+// This file is bundled into `api/analyze.js` by `bun run build:api`. Vercel
+// runs that plain JavaScript file, which avoids transpiling the engine on the
+// host. Edit this file, then run the build script.
+import { analyzeRequest } from '../lib/analyze'
+import { validateTemplates } from '../lib/customTemplates'
+import { checkDraft } from '../lib/guard'
+import { takeToken } from './rateLimit'
 
-type VercelRequest = {
+export type VercelRequest = {
   method?: string
   body?: unknown
   headers?: Record<string, string | string[] | undefined>
 }
 
-type VercelResponse = {
+export type VercelResponse = {
   status(code: number): VercelResponse
   json(body: unknown): void
   setHeader(name: string, value: string | number): void

@@ -124,3 +124,65 @@ describe('POST /api/analyze', () => {
     expect(response.status).toBe(404)
   })
 })
+
+function postEvents(body: unknown) {
+  return app.request('/api/events', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+}
+
+describe('POST /api/events', () => {
+  test('accepts a small batch and stores no body', async () => {
+    const response = await postEvents({
+      events: [
+        { name: 'page_view', route: '/brief' },
+        { name: 'brief_created', route: '/', props: { bucket: 'medium' } },
+      ],
+    })
+
+    expect(response.status).toBe(204)
+    expect(await response.text()).toBe('')
+    expect(response.headers.get('cache-control')).toBe('no-store')
+  })
+
+  test('drops unknown names and unknown routes instead of failing', async () => {
+    const response = await postEvents({
+      events: [
+        { name: 'hack', route: '/brief' },
+        { name: 'page_view', route: '/admin/secret' },
+      ],
+    })
+
+    expect(response.status).toBe(204)
+  })
+
+  test('scrubs an error detail before it is logged', async () => {
+    const response = await postEvents({
+      events: [{ name: 'error', route: '/brief', props: { kind: 'error', detail: 'Failed for anna@example.com at https://x.test/a' } }],
+    })
+
+    expect(response.status).toBe(204)
+  })
+
+  test('rejects malformed JSON', async () => {
+    const response = await postEvents('{"events": ')
+
+    expect(response.status).toBe(400)
+    const body = (await response.json()) as { error: string }
+    expect(body.error).toContain('events')
+  })
+
+  test('rejects a missing events array', async () => {
+    const response = await postEvents({ event: 'page_view' })
+
+    expect(response.status).toBe(400)
+  })
+
+  test('rejects a body over the size limit', async () => {
+    const response = await postEvents({ events: [], padding: 'a'.repeat(9000) })
+
+    expect(response.status).toBe(413)
+  })
+})

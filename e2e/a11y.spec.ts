@@ -38,6 +38,12 @@ test('brief page has no WCAG A/AA violations', async ({ page }) => {
   await expectNoViolations(page, 'brief')
 })
 
+test('privacy page has no WCAG A/AA violations', async ({ page }) => {
+  await page.goto('/privacy')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Your client’s words')
+  await expectNoViolations(page, 'privacy')
+})
+
 test('client answer page has no WCAG A/AA violations', async ({ page }) => {
   await buildBrief(page)
   await page.getByRole('tab', { name: /Questions/ }).click()

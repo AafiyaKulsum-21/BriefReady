@@ -6,6 +6,7 @@ import { ReadOnlyBriefView } from '../components/answer/ReadOnlyBriefView'
 import { ReplyCodeCard } from '../components/answer/ReplyCodeCard'
 import { buildReplyUrl, decodeAsk, encodeReply, readHashPayload } from '../lib/answerCodec'
 import { describeDecodeFailure, MAX_ANSWER_LENGTH, type AnswerReplyPayload } from '../lib/answerTypes'
+import { track } from '../lib/telemetry'
 
 const DEFAULT_GREETING = 'A few quick details will help prepare an accurate quote.'
 const ANSWER_KEY = 'briefready:answer:v1:'
@@ -164,6 +165,7 @@ export function BriefAnswerPage() {
     }
     const encoded = encodeReply(reply)
     setReplyCode(encoded)
+    track('client_answer_saved')
     try {
       // The draft answers are no longer needed once the reply exists, so they
       // are removed from this browser. The reply itself is kept for a refresh.

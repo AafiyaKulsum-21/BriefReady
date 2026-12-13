@@ -5,6 +5,7 @@ import { CopyButton } from '../Bits'
 import { SelectBox } from './SelectBox'
 import { buildAskPayload, collectOpenQuestions } from '../../lib/answerBuild'
 import { buildAnswerUrl, encodeAsk } from '../../lib/answerCodec'
+import { track } from '../../lib/telemetry'
 import type { Draft } from '../../lib/types'
 
 const DEFAULT_GREETING = 'A few quick details will help prepare an accurate quote.'
@@ -53,7 +54,10 @@ export function ShareAnswerPanel({ draft }: { draft: Draft }) {
     <>
       <button
         type="button"
-        onClick={() => setPanelOpen(true)}
+        onClick={() => {
+          setPanelOpen(true)
+          track('share_link_created')
+        }}
         disabled={open.length === 0}
         title={
           open.length === 0

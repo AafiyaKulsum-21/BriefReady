@@ -5,9 +5,11 @@ import { Container } from './components/Bits'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { HeaderActionsProvider } from './components/HeaderSlot'
+import { Telemetry } from './components/Telemetry'
 import { ToastProvider } from './components/Toast'
 import { StoreProvider } from './lib/session'
 import { Home } from './pages/Home'
+import { Privacy } from './pages/Privacy'
 
 // The results screen carries the editor, the checklist and the PDF writer, so it
 // loads on demand instead of on the landing page.
@@ -25,6 +27,7 @@ const TITLES: Record<string, string> = {
   '/brief/answer': 'Answer a few questions | BriefReady',
   '/brief/edit': 'Edit your brief | BriefReady',
   '/brief/view': 'Read-only brief | BriefReady',
+  '/privacy': 'Privacy | BriefReady',
 }
 
 function ScrollManager() {
@@ -86,6 +89,7 @@ function Pages() {
           <Route path="brief/answer" element={<BriefAnswerPage />} />
           <Route path="brief/edit" element={<BriefEditPage />} />
           <Route path="brief/view" element={<BriefViewPage />} />
+          <Route path="privacy" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
@@ -116,6 +120,7 @@ export function App() {
       <StoreProvider>
         <ToastProvider>
           <ScrollManager />
+          <Telemetry />
           <HeaderActionsProvider>
             <Shell>
               <Pages />

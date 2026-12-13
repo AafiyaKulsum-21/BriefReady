@@ -3,10 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
 import { Container, Eyebrow, StatusBadge } from '../components/Bits'
+import { TrustStrip } from '../components/TrustStrip'
 import { cx } from '../lib/cx'
 import { describeDeadline, findDeadline } from '../lib/deadline'
 import { formatTimestamp } from '../lib/format'
 import { useStore } from '../lib/session'
+import { track } from '../lib/telemetry'
 
 const EXAMPLES = [
   {
@@ -206,6 +208,7 @@ export function Home() {
     }
     setError('')
     start(value)
+    track('brief_created', { bucket: value.length < 120 ? 'short' : value.length < 400 ? 'medium' : 'long' })
     navigate('/brief')
   }
 
@@ -482,6 +485,8 @@ export function Home() {
           </div>
         </Container>
       </section>
+
+      <TrustStrip />
 
       <section id="how" className="scroll-mt-20 bg-indigo text-paper">
         <Container className="py-16 sm:py-20">

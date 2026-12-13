@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 
 import { Container, Logo } from './Bits'
+import { TelemetryToggle } from './TelemetryToggle'
 
 export function Footer() {
   return (
@@ -41,9 +42,15 @@ export function Footer() {
           </ul>
         </div>
       </Container>
-      <Container className="flex flex-col gap-2 border-t border-line py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+      <Container className="flex flex-col gap-3 border-t border-line py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>BriefReady, built for the person who has to quote the work.</p>
-        <p>Drafts stay in this browser. No account and no server storage.</p>
+        <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-5">
+          <p>Drafts stay in this browser. No account and no server storage.</p>
+          <Link to="/privacy" className="underline decoration-line underline-offset-4 hover:text-ink">
+            Privacy
+          </Link>
+          <TelemetryToggle />
+        </div>
       </Container>
     </footer>
   )

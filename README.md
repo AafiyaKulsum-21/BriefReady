@@ -28,6 +28,29 @@ No sign-up, no integrations and no API key. The analysis engine is
 deterministic, runs locally, and never invents a page count, deadline, budget or
 feature that the request does not state.
 
+## Usage counts and error reports
+
+The app keeps five anonymous counts: `page_view`, `brief_created`,
+`share_link_created`, `client_answer_saved`, and `error`. That is the whole
+list. Each record holds the event name, a known route name and the time. No
+cookie, no user id, no fingerprint, no IP address, and never the pasted text or
+the draft.
+
+- The browser sends a batch to `POST /api/events` every five seconds or when
+the tab closes.
+- The Cloudflare Worker cleans the batch (`src/lib/telemetrySchema.ts`) and
+  writes one line to its log. It stores nothing.
+- The live Vercel site uses `api/events.js`, which follows the same rules and
+  writes to the Vercel runtime logs.
+- Do Not Track, Global Privacy Control, `?no-track` and the footer switch all
+  stop the counts. The switch is remembered in `localStorage`.
+- Error reports carry the error name and message only. Emails, URLs, file paths
+  and long numbers are replaced before sending, and each error is sent once per
+  visit.
+
+The landing page states the three claims (`src/components/TrustStrip.tsx`) and
+`/privacy` explains the counts in plain language.
+
 ## Accessibility
 
 The app targets WCAG 2.2 AA and the checks run in CI-able Playwright tests:
@@ -184,6 +207,12 @@ no external endpoint is called, and drafts live in `localStorage`.
 - `src/worker/index.ts` — `GET /api/health`, `POST /api/analyze`, assets.
 - `e2e/brief.spec.ts` — end-to-end flow.
 - `e2e/a11y.spec.ts` — axe, 360 px and keyboard checks.
+- `src/lib/telemetry.ts` — the five counts, the opt-out and the error listeners.
+- `src/lib/telemetrySchema.ts` — the allowlist and the cleaning rules shared by
+  the browser and the Worker.
+- `api/events.js` — the same rules for the Vercel function.
+- `src/pages/Privacy.tsx` — the plain-language privacy page and its switch.
+- `docs/accounts-and-teams.md` — the accounts and teams proposal (no code yet).
 - `docs/README.md` — how to record the demo and screenshots.
 
 Requests and drafts are saved only in the browser. The Worker does not store or

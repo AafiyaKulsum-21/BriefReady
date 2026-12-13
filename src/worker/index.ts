@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { analyzeRequest } from '../lib/analyze'
 import { validateTemplates } from '../lib/customTemplates'
 import { checkDraft } from '../lib/guard'
+import { cleanEventBatch, MAX_EVENT_BODY_BYTES } from '../lib/telemetrySchema'
 import { takeToken, type RateLimitBinding } from './rateLimit'
 
 // The Worker in front of the static app. /api/analyze runs the same
@@ -119,6 +120,21 @@ app.post('/api/analyze', async (c) => {
   } catch {
     return c.json({ error: 'We couldn’t analyze this request. Please try again.' }, 500)
   }
+})
+
+// Usage counts. The Worker logs one line per event and stores nothing, so the
+// five counts survive without a database or a third-party service.
+app.post('/api/events', async (c) => {
+  const body = await c.req.text().catch(() => '')
+  if (body.length > MAX_EVENT_BODY_BYTES) {
+    return c.json({ error: 'Payload too large' }, 413)
+  }
+  const events = cleanEventBatch(body)
+  if (!events) {
+    return c.json({ error: 'Send JSON: { "events": [] }' }, 400)
+  }
+  for (const event of events) console.log(`briefready.event ${JSON.stringify(event)}`)
+  return c.body(null, 204)
 })
 
 app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404))
